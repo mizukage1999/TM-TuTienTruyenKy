@@ -1,17 +1,17 @@
 import {
-  Brush, ChevronsDown, ChevronsUp, CircleDashed, Droplet, Flame, HeartPulse, Landmark, Leaf, Megaphone, Moon, MoonStar,
-  Orbit, Shield, ShieldHalf, ShieldMinus, ShieldPlus, Skull, Snowflake, Sparkles, Star, Sun, Sword, Swords, TrendingDown,
-  TrendingUp, VolumeX, WandSparkles, Zap, type LucideIcon,
+  Brush, ChevronsDown, ChevronsUp, CircleDashed, Droplet, Flame, HeartPulse, Leaf, Megaphone, Moon, MoonStar,
+  Orbit, Shield, ShieldHalf, ShieldMinus, ShieldPlus, Skull, Snowflake, Sparkles, Star, Sun, Sword, Swords, SwordsIcon,
+  TrendingDown, TrendingUp, VolumeX, WandSparkles, Zap, type LucideIcon,
 } from 'lucide-react';
 import { FACTIONS, ROLES, STATUSES } from '@/data';
 import { Portrait } from './Portrait';
 import type { FactionId, RoleId, SkillDef, StatusId, VfxId } from '@/domain/types';
 
 const FACTION_ICONS: Record<FactionId, LucideIcon> = {
-  'thien-khuyet': Landmark,
-  'u-minh': Moon,
-  'thanh-moc': Leaf,
-  'tinh-hai': Star,
+  ma: Flame,
+  tien: Sun,
+  nghich: Moon,
+  di: Leaf,
 };
 
 const ROLE_ICONS: Record<RoleId, LucideIcon> = {
@@ -25,12 +25,17 @@ const ROLE_ICONS: Record<RoleId, LucideIcon> = {
 
 const STATUS_ICONS: Record<StatusId, LucideIcon> = {
   stun: CircleDashed,
+  freeze: Snowflake,
   silence: VolumeX,
   burn: Flame,
   poison: Skull,
   bleed: Droplet,
   shield: Shield,
   taunt: Megaphone,
+  counter: SwordsIcon,
+  immune: ShieldHalf,
+  undying: HeartPulse,
+  lifesteal: Droplet,
   atkUp: TrendingUp,
   atkDown: TrendingDown,
   defUp: ShieldPlus,
@@ -98,7 +103,7 @@ export function StatusIcon({ id, duration, stacks }: { id: StatusId; duration: n
   );
 }
 
-/** Đánh thường dùng biểu tượng vũ khí, kỹ năng dùng nguyên tố, Tuyệt Kỹ dùng chân dung tướng. */
+/** Đánh thường dùng biểu tượng vũ khí, kỹ năng Nộ dùng chân dung tướng. */
 export function SkillGlyph({ skill, heroId, className = '' }: { skill: SkillDef; heroId: string; className?: string }) {
   const { icon, from, to } = SKILL_STYLES[skill.vfx];
   const Icon = skill.kind === 'basic' ? (skill.motion === 'melee' ? Sword : WandSparkles) : icon;

@@ -1,8 +1,6 @@
-import { getUnitDef } from '@/data';
 import { useGameStore } from '@/stores/gameStore';
 import { useBattleStore } from './battleStore';
 import { chooseAction } from './engine/ai';
-import { getUnit } from './engine/engine';
 import type { BattleEvent, BattleUnit } from './engine/types';
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
@@ -45,11 +43,10 @@ export class BattleDirector {
     this.unsubscribe = [
       useBattleStore.subscribe((state, previous) => {
         if (state.paused !== previous.paused) renderer.setPaused(state.paused);
-        if (state.pendingAction !== previous.pendingAction || state.skipping !== previous.skipping) this.wake?.();
+        if (state.skipping !== previous.skipping) this.wake?.();
       }),
       useGameStore.subscribe((state, previous) => {
         if (state.settings.speed !== previous.settings.speed) renderer.setSpeed(state.settings.speed);
-        if (state.settings.auto !== previous.settings.auto) this.wake?.();
       }),
     ];
     renderer.setSpeed(useGameStore.getState().settings.speed);
@@ -75,21 +72,14 @@ export class BattleDirector {
         return;
       }
 
-      const actor = getUnit(store.state, store.state.activeUid ?? '');
-      const automatic = actor.side === 'enemy' || useGameStore.getState().settings.auto || store.skipping;
-      if (automatic) {
-        store.resolve(chooseAction(store.state));
+      if (store.paused) {
+        await new Promise<void>((resolve) => {
+          this.wake = resolve;
+        });
+        this.wake = null;
         continue;
       }
-      if (store.pendingAction) {
-        store.resolve(store.pendingAction);
-        continue;
-      }
-      if (store.phase !== 'awaiting') store.awaitCommand(getUnitDef(actor.heroId).basic.id);
-      await new Promise<void>((resolve) => {
-        this.wake = resolve;
-      });
-      this.wake = null;
+      store.resolve(chooseAction(store.state));
     }
   }
 

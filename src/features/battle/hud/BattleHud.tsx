@@ -94,22 +94,20 @@ function BattleLog({ className = '', onClose }: { className?: string; onClose?: 
 }
 
 function Controls({ onLog }: { onLog: () => void }) {
-  const { auto, speed } = useGameStore((state) => state.settings);
+  const speed = useGameStore((state) => state.settings.speed);
   const updateSettings = useGameStore((state) => state.updateSettings);
   const { paused, skipping, setPaused, skip } = useBattleStore();
+  const nextSpeed = speed === 1 ? 2 : speed === 2 ? 3 : 1;
 
   return (
     <div className="flex items-center justify-end gap-2">
       <button className="icon-btn xl:hidden" onClick={onLog} aria-label="Xem nhật ký"><ScrollText size={18} /></button>
-      <button className="icon-btn" onClick={skip} disabled={skipping} aria-label="Bỏ qua, đánh nhanh tới kết quả" title="Để AI đánh nhanh tới kết quả"><FastForward size={18} /></button>
+      <button className="icon-btn" onClick={skip} disabled={skipping} aria-label="Bỏ qua, đánh nhanh tới kết quả" title="Bỏ qua diễn hoạt"><FastForward size={18} /></button>
       <button className="icon-btn" onClick={() => setPaused(!paused)} aria-pressed={paused} aria-label={paused ? 'Tiếp tục' : 'Tạm dừng'}>
         {paused ? <Play size={18} /> : <Pause size={18} />}
       </button>
-      <button className="icon-btn text-sm font-extrabold sm:size-13!" onClick={() => updateSettings({ speed: speed === 1 ? 2 : 1 })} aria-pressed={speed === 2} aria-label={`Tốc độ x${speed}`}>
+      <button className="icon-btn text-sm font-extrabold sm:size-13!" onClick={() => updateSettings({ speed: nextSpeed })} aria-pressed={speed > 1} aria-label={`Tốc độ x${speed}`}>
         x{speed}
-      </button>
-      <button className="icon-btn text-[11px] leading-tight font-extrabold sm:size-16! sm:text-sm" onClick={() => updateSettings({ auto: !auto })} aria-pressed={auto} aria-label="Tự động">
-        Tự<br />động
       </button>
     </div>
   );
@@ -144,7 +142,7 @@ export function BattleHud({ header, onLeave, visible }: { header: ReactNode; onL
         <div className="short:hidden">{header}</div>
         <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1.5 px-2 short:pt-1 sm:px-4 lg:grid-cols-[1fr_auto_1fr]">
           <div className="max-lg:col-span-2 max-lg:row-start-2 max-lg:justify-self-center short:hidden"><TurnOrder /></div>
-          <h1 className="plate justify-self-start text-[11px] sm:text-sm lg:text-base">ẢI {String(stage.number).padStart(2, '0')} • {stage.name.toLocaleUpperCase('vi')}</h1>
+          <h1 className="plate justify-self-start text-[11px] sm:text-sm lg:text-base">ẢI {stage.code} • {stage.name.toLocaleUpperCase('vi')}</h1>
           <div className="flex items-center gap-1.5 justify-self-end">
             <span className="plate text-[11px] sm:text-sm" data-testid="round">LƯỢT {String(round).padStart(2, '0')}</span>
             <button className="icon-btn" onClick={onLeave} aria-label="Rời trận"><LogOut size={17} /></button>
@@ -157,7 +155,7 @@ export function BattleHud({ header, onLeave, visible }: { header: ReactNode; onL
       )}
 
       <div className="absolute inset-x-0 bottom-0 z-[1200] bg-gradient-to-t from-[#0a1126f2] via-[#0a1126a6] to-transparent px-2 pt-6 pb-[max(.5rem,env(safe-area-inset-bottom))] sm:px-4">
-        <div className="flex flex-col-reverse items-stretch gap-2 sm:max-lg:items-center short:flex-row short:items-end! short:justify-between lg:grid lg:grid-cols-[1fr_auto] lg:items-end xl:grid-cols-[1fr_auto_1fr]">
+        <div className="flex flex-col items-stretch gap-2 sm:max-lg:items-center short:flex-row short:items-end! short:justify-between lg:grid lg:grid-cols-[1fr_auto] lg:items-end xl:grid-cols-[1fr_auto_1fr]">
           <BattleLog className="hidden h-[150px] max-w-[370px] xl:flex" />
           <SkillPanel />
           <Controls onLog={() => setShowLog(true)} />

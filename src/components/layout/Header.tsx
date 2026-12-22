@@ -1,4 +1,4 @@
-import { CalendarDays, Coins, Gem, Lock, Package, ScrollText, Settings, Store, Zap, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Coins, FlaskConical, Gem, Lock, Package, ScrollText, Settings, Store, Zap, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ComingSoonContent, FEATURES, type FeatureId } from '@/features/lobby/ComingSoonPage';
 import { SettingsModal } from '@/features/lobby/SettingsModal';
@@ -55,7 +55,10 @@ export function Header({ onOverlay }: { onOverlay?: (open: boolean) => void }) {
 
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         <Resource icon={Coins} value={formatNumber(profile.gold)} label="Vàng" color="#F3C875" />
-        <Resource icon={Gem} value={formatNumber(profile.spiritStones)} label="Linh thạch" color="#7FC8FF" />
+        <Resource icon={FlaskConical} value={formatNumber(profile.essence)} label="Tu Linh Đan" color="#56C6AE" />
+        <span className="hidden sm:block">
+          <Resource icon={Gem} value={formatNumber(profile.spiritStones)} label="Linh thạch" color="#7FC8FF" />
+        </span>
         <span className="hidden md:block">
           <Resource icon={Zap} value={`${profile.energy}/${profile.maxEnergy}`} label="Năng lượng" color="#56C6AE" />
         </span>

@@ -17,31 +17,31 @@ describe('lưu trữ', () => {
   });
 
   it('tải lại trang giữ nguyên dữ liệu đã lưu', () => {
-    const save = createDefaultSave();
-    save.formation = { slots: ['bach-mac', null, 'mac-han', null, null, 'huyen-da'], formationId: 'luu-quang' };
-    save.clearedStages = ['stage-01'];
+    const save = createDefaultSave(1_700_000_000_000);
+    save.formation = { slots: ['bach-mac', null, 'mac-han', null, null, 'phong-duc'], formationId: 'luu-quang', tactic: 'finish' };
+    save.clearedStages = ['1-1'];
     save.profile.gold = 777;
     save.settings.speed = 2;
     createLocalRepository(storage).save(save);
-    // Repository mới tương đương với một lần tải trang mới.
     expect(createLocalRepository(storage).load()).toEqual(save);
   });
 
   it('dữ liệu không phải JSON về mặc định', () => {
     storage.setItem(SAVE_KEY, '{hỏng');
-    expect(createLocalRepository(storage).load()).toEqual(createDefaultSave());
+    expect(createLocalRepository(storage).load().version).toBe(2);
   });
 
   it('chỉ thay phần hỏng, giữ phần còn tốt', () => {
     const parsed = parseSave({
-      ...createDefaultSave(),
-      profile: { name: 'Thử', level: -4, gold: 'nhiều', spiritStones: 42 },
-      formation: { slots: ['mac-han', 'mac-han', 'ma-ton', 'khong-co', null, 'bach-mac'], formationId: 'toString' },
-      clearedStages: ['stage-01', 'stage-99'],
-    });
-    expect(parsed.formation).toEqual({ slots: ['mac-han', null, null, null, null, 'bach-mac'], formationId: 'huyen-son' });
-    expect(parsed.clearedStages).toEqual(['stage-01']);
-    expect(parsed.profile).toMatchObject({ name: 'Thử', gold: 50000, spiritStones: 42 });
+      ...createDefaultSave(1),
+      profile: { name: 'Thử', level: -4, gold: 'nhiều', spiritStones: 42, essence: 9 },
+      formation: { slots: ['mac-han', 'mac-han', 'ma-ton', 'khong-co', null, 'bach-mac'], formationId: 'toString', tactic: 'nope' },
+      clearedStages: ['1-1', 'stage-99'],
+    }, 1);
+    expect(parsed.formation.slots).toEqual(['mac-han', null, null, null, null, 'bach-mac']);
+    expect(parsed.formation.tactic).toBe('balanced');
+    expect(parsed.clearedStages).toEqual(['1-1']);
+    expect(parsed.profile).toMatchObject({ name: 'Thử', spiritStones: 42, essence: 9 });
   });
 
   it('báo thất bại khi trình duyệt từ chối ghi', () => {

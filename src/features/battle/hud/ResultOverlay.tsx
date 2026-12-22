@@ -1,8 +1,8 @@
-import { ChevronRight, Coins, Gem, RotateCcw, UsersRound } from 'lucide-react';
+import { ChevronRight, Coins, FlaskConical, Gem, RotateCcw, UsersRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Portrait } from '@/components/ui/Portrait';
-import { STAGES } from '@/data';
+import { STAGES, getUnitDef } from '@/data';
 import type { StageDef } from '@/domain/types';
 import { useGameStore, type StageReward } from '@/stores/gameStore';
 import { useBattleStore } from '../battleStore';
@@ -16,7 +16,6 @@ export function ResultOverlay({ stage, onReplay }: { stage: StageDef; onReplay: 
   const granted = useRef(false);
 
   useEffect(() => {
-    // Ref chặn việc nhận thưởng hai lần khi StrictMode chạy lại effect.
     if (!won || granted.current) return;
     granted.current = true;
     setReward(useGameStore.getState().completeStage(stage));
@@ -33,10 +32,10 @@ export function ResultOverlay({ stage, onReplay }: { stage: StageDef; onReplay: 
         <h2 className={`text-5xl font-extrabold sm:text-6xl ${won ? 'text-gold' : 'text-[#c7cfe2] [text-shadow:0_3px_8px_#000]'}`}>{won ? 'Thắng Lợi' : 'Thất Bại'}</h2>
         <p className="mt-2 text-sm text-mist">
           {won
-            ? `Vượt ải ${stage.number} sau ${round} lượt, còn ${survivors} tướng.`
+            ? `Vượt ải ${stage.code} sau ${round} lượt, còn ${survivors} tu sĩ.`
             : state?.endReason === 'timeout'
               ? 'Đã hết 30 lượt mà chưa phân thắng bại.'
-              : `Toàn đội bị hạ ở lượt ${round}. Thử đổi trận pháp hoặc thêm tướng trị liệu.`}
+              : `Toàn đội bị hạ ở lượt ${round}. Thử đổi trận pháp, chiến thuật hoặc tăng cấp tu sĩ.`}
         </p>
         <ul className="mt-5 flex justify-center gap-1.5 sm:gap-2">
           {team.map((unit) => (
@@ -47,9 +46,17 @@ export function ResultOverlay({ stage, onReplay }: { stage: StageDef; onReplay: 
           ))}
         </ul>
         {reward && (
-          <div className="mt-5 flex items-center justify-center gap-6 text-lg font-bold" data-testid="reward">
-            <span className="flex items-center gap-2"><Coins size={22} className="text-gold-2" />+{formatNumber(reward.gold)}</span>
-            {reward.spiritStones > 0 && <span className="flex items-center gap-2"><Gem size={21} className="text-[#7fc8ff]" />+{reward.spiritStones}</span>}
+          <div className="mt-5 grid justify-center gap-2 text-lg font-bold" data-testid="reward">
+            <div className="flex items-center justify-center gap-6">
+              <span className="flex items-center gap-2"><Coins size={22} className="text-gold-2" />+{formatNumber(reward.gold)}</span>
+              <span className="flex items-center gap-2"><FlaskConical size={21} className="text-jade" />+{formatNumber(reward.essence)}</span>
+              {reward.spiritStones > 0 && <span className="flex items-center gap-2"><Gem size={21} className="text-[#7fc8ff]" />+{reward.spiritStones}</span>}
+            </div>
+            {reward.heroId && (
+              <p className="text-sm font-semibold text-gold-2">{getUnitDef(reward.heroId).name} đã gia nhập đội.</p>
+            )}
+            {reward.duplicate && <p className="text-sm text-mist">Tu sĩ đã có, đổi thành Tu Linh Đan.</p>}
+            {!reward.firstClear && <p className="text-xs font-medium text-mist">Đánh lại nhận 20% thưởng ải.</p>}
           </div>
         )}
         <div className="mt-7 flex flex-wrap justify-center gap-3">

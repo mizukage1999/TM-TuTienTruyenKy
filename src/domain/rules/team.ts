@@ -1,19 +1,20 @@
-import { FORMATIONS, RESONANCE, getUnitDef } from '@/data';
+import { BONDS, FORMATIONS, getUnitDef, resonanceOf } from '@/data';
 import type {
-  FactionId,
-  FormationId,
-  FormationState,
-  OwnedHero,
-  Slots,
-  Stats,
-  TeamMember,
-  TeamModifiers,
+  BondDef, FactionId, FormationId, FormationState, OwnedHero, ResonanceTier, Slots, Stats, TeamMember, TeamModifiers,
 } from '@/domain/types';
 
 export const TEAM_SIZE = 6;
 export const isFrontRow = (slot: number): boolean => slot < 3;
 
-const NO_MODIFIERS: TeamModifiers = { hpPct: 0, atkPct: 0, frontDefPct: 0, spdPct: 0, healPct: 0 };
+const NO_MODIFIERS: TeamModifiers = {
+  hpPct: 0, atkPct: 0, defPct: 0, frontDefPct: 0, spdPct: 0, healPct: 0, crit: 0, res: 0, startRage: 0,
+};
+
+function addModifiers(total: TeamModifiers, extra: Partial<TeamModifiers>): TeamModifiers {
+  const next = { ...total };
+  for (const key of Object.keys(extra) as (keyof TeamModifiers)[]) next[key] += extra[key] ?? 0;
+  return next;
+}
 
 export function growStats(base: Stats, level: number, stars: number): Stats {
   const factor = (1 + 0.05 * (level - 1)) * (1 + 0.04 * (stars - 1));
@@ -28,7 +29,7 @@ export function growStats(base: Stats, level: number, stars: number): Stats {
 export interface ActiveResonance {
   faction: FactionId;
   count: number;
-  tiers: (typeof RESONANCE)[number][];
+  tiers: ResonanceTier[];
 }
 
 export function getResonances(heroIds: string[]): ActiveResonance[] {
@@ -38,23 +39,31 @@ export function getResonances(heroIds: string[]): ActiveResonance[] {
     counts.set(faction, (counts.get(faction) ?? 0) + 1);
   }
   return [...counts]
-    .map(([faction, count]) => ({ faction, count, tiers: RESONANCE.filter((tier) => count >= tier.count) }))
+    .map(([faction, count]) => ({ faction, count, tiers: resonanceOf(faction).filter((tier) => count >= tier.count) }))
     .sort((a, b) => b.count - a.count);
 }
 
+/** Các duyên phận đã đủ người trong đội. */
+export const getActiveBonds = (heroIds: string[]): BondDef[] =>
+  BONDS.filter((bond) => bond.heroes.every((id) => heroIds.includes(id)));
+
+/** Hiệu lực chung của cả đội: cộng hưởng, trận pháp và nội tại toàn đội. Duyên phận tính riêng từng người. */
 export function getTeamModifiers(heroIds: string[], formationId?: FormationId): TeamModifiers {
-  const total = { ...NO_MODIFIERS };
-  const add = (mods: Partial<TeamModifiers>) => {
-    for (const key of Object.keys(mods) as (keyof TeamModifiers)[]) total[key] += mods[key] ?? 0;
-  };
-  for (const resonance of getResonances(heroIds)) resonance.tiers.forEach((tier) => add(tier.modifiers));
-  if (formationId) add(FORMATIONS[formationId].modifiers);
+  let total = NO_MODIFIERS;
+  for (const { tiers } of getResonances(heroIds)) for (const tier of tiers) total = addModifiers(total, tier.modifiers);
+  if (formationId) total = addModifiers(total, FORMATIONS[formationId].modifiers);
+  for (const id of heroIds) {
+    for (const { modifier } of getUnitDef(id).passives) {
+      if (modifier?.type === 'teamCrit') total = addModifiers(total, { crit: modifier.amount });
+    }
+  }
   return total;
 }
 
 export interface BuiltMember extends TeamMember {
   stats: Stats;
   healBonus: number;
+  startRage: number;
   power: number;
 }
 
@@ -74,23 +83,23 @@ export function getPower(stats: Stats): number {
 /** Nguồn duy nhất tính chỉ số vào trận, dùng chung cho Battle Engine và màn đội hình. */
 export function buildTeam(members: TeamMember[], formationId?: FormationId): BuiltMember[] {
   const ids = members.map((member) => member.heroId);
-  const mods = getTeamModifiers(ids, formationId);
-  const teamCrit = ids.reduce((sum, id) => {
-    const { rule } = getUnitDef(id).passive;
-    return rule.type === 'teamCrit' ? sum + rule.amount : sum;
-  }, 0);
+  const teamMods = getTeamModifiers(ids, formationId);
+  const bonds = getActiveBonds(ids);
 
   return members.map((member) => {
-    const grown = growStats(getUnitDef(member.heroId).baseStats, member.level, member.stars);
+    const mods = bonds.filter((bond) => bond.heroes.includes(member.heroId)).reduce((sum, bond) => addModifiers(sum, bond.modifiers), teamMods);
+    const def = getUnitDef(member.heroId);
+    const grown = growStats(def.baseStats, member.level, member.stars);
     const stats: Stats = {
       ...grown,
       hp: Math.round(grown.hp * (1 + mods.hpPct)),
       atk: Math.round(grown.atk * (1 + mods.atkPct)),
-      def: Math.round(grown.def * (1 + (isFrontRow(member.slot) ? mods.frontDefPct : 0))),
+      def: Math.round(grown.def * (1 + mods.defPct + (isFrontRow(member.slot) ? mods.frontDefPct : 0))),
       spd: Math.round(grown.spd * (1 + mods.spdPct)),
-      crit: grown.crit + teamCrit,
+      crit: grown.crit + mods.crit,
+      res: grown.res + mods.res,
     };
-    return { ...member, stats, healBonus: mods.healPct, power: getPower(stats) };
+    return { ...member, stats, healBonus: mods.healPct, startRage: def.rage.start + mods.startRage, power: getPower(stats) };
   });
 }
 
@@ -102,14 +111,14 @@ export function getHeroPower(hero: OwnedHero): number {
   return getPower(growStats(getUnitDef(hero.heroId).baseStats, hero.level, hero.stars));
 }
 
-export function toTeamMembers(formation: FormationState, roster: OwnedHero[]): TeamMember[] {
-  return formation.slots.flatMap((heroId, slot) => {
+export function toTeamMembers({ slots }: Pick<FormationState, 'slots'>, roster: OwnedHero[]): TeamMember[] {
+  return slots.flatMap((heroId, slot) => {
     const owned = roster.find((hero) => hero.heroId === heroId);
     return owned ? [{ slot, ...owned }] : [];
   });
 }
 
-/** Đặt tướng vào ô. Nếu tướng đã ở ô khác thì hai ô đổi chỗ, nên không thể trùng tướng. */
+/** Đặt tu sĩ vào ô. Nếu đã ở ô khác thì hai ô đổi chỗ, nên không thể trùng người. */
 export function placeHero(slots: Slots, slot: number, heroId: string): Slots {
   if (slot < 0 || slot >= TEAM_SIZE) return slots;
   const from = slots.indexOf(heroId);
@@ -130,3 +139,50 @@ export function removeHero(slots: Slots, slot: number): Slots {
 }
 
 export const isFullTeam = (slots: Slots): boolean => slots.length === TEAM_SIZE && slots.every(Boolean);
+
+const FRONT_PRIORITY = { guardian: 0, striker: 1, controller: 2, support: 3, mage: 4, healer: 5 } as const;
+
+function arrange(heroIds: string[]): Slots {
+  const defense = (id: string) => getUnitDef(id).baseStats.hp + getUnitDef(id).baseStats.def * 4;
+  const sorted = [...heroIds].sort(
+    (a, b) => FRONT_PRIORITY[getUnitDef(a).role] - FRONT_PRIORITY[getUnitDef(b).role] || defense(b) - defense(a),
+  );
+  const [center = null, left = null, right = null, ...back] = sorted;
+  return [left, center, right, back[0] ?? null, back[1] ?? null, back[2] ?? null];
+}
+
+/**
+ * Đề xuất đội hình: thử mọi tổ hợp 6 người trong nhóm mạnh nhất, tính cả cộng hưởng và duyên phận,
+ * ưu tiên đội có đủ người đỡ đòn, trị liệu và gây sát thương.
+ */
+export function recommendTeam(roster: OwnedHero[], formationId: FormationId, pool = 13): Slots {
+  const strongest = [...roster].sort((a, b) => getHeroPower(b) - getHeroPower(a));
+  const candidates = strongest.slice(0, pool);
+  // Người đỡ đòn và trị liệu thường có lực chiến thấp, nên luôn giữ người mạnh nhất của hai vai trò này.
+  for (const role of ['guardian', 'healer'] as const) {
+    const best = strongest.find((hero) => getUnitDef(hero.heroId).role === role);
+    if (best && !candidates.includes(best)) candidates.push(best);
+  }
+  if (candidates.length <= TEAM_SIZE) return arrange(candidates.map((hero) => hero.heroId));
+
+  let best: { slots: Slots; score: number } | null = null;
+  const visit = (start: number, chosen: OwnedHero[]) => {
+    if (chosen.length === TEAM_SIZE) {
+      const slots = arrange(chosen.map((hero) => hero.heroId));
+      const roles = chosen.map((hero) => getUnitDef(hero.heroId).role);
+      const count = (...wanted: string[]) => roles.filter((role) => wanted.includes(role)).length;
+      const balance =
+        (count('guardian') > 0 ? 0.1 : 0) + (count('healer') === 1 ? 0.1 : 0) + (count('striker', 'mage') >= 2 ? 0.08 : 0) -
+        Math.max(0, count('healer') - 1) * 0.1 - Math.max(0, count('guardian') - 2) * 0.08;
+      const score = getTeamPower(toTeamMembers({ slots }, chosen), formationId) * (1 + balance);
+      if (!best || score > best.score) best = { slots, score };
+      return;
+    }
+    for (let index = start; index <= candidates.length - (TEAM_SIZE - chosen.length); index++) {
+      const hero = candidates[index];
+      if (hero) visit(index + 1, [...chosen, hero]);
+    }
+  };
+  visit(0, []);
+  return (best as { slots: Slots } | null)?.slots ?? arrange(candidates.slice(0, TEAM_SIZE).map((hero) => hero.heroId));
+}

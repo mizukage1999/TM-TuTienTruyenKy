@@ -1,18 +1,27 @@
-import { Castle, Flower2, Lock, Package, Trophy, Users, UsersRound, type LucideIcon } from 'lucide-react';
+import { Castle, Flower2, Lock, Map, Package, Swords, UsersRound, type LucideIcon } from 'lucide-react';
+import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { getBackground } from '@/assets/manifest';
+import { useGameStore } from '@/stores/gameStore';
 import { Header } from './Header';
 
 const NAV: { to: string; label: string; icon: LucideIcon; locked?: boolean }[] = [
   { to: '/', label: 'Đại Sảnh', icon: Castle },
+  { to: '/tu-si', label: 'Tu Sĩ', icon: UsersRound },
+  { to: '/doi-hinh', label: 'Đội Hình', icon: Swords },
+  { to: '/chien-dich', label: 'Chiến Dịch', icon: Map },
   { to: '/tu-luyen', label: 'Tu Luyện', icon: Flower2, locked: true },
-  { to: '/doi-hinh', label: 'Đội Hình', icon: UsersRound },
   { to: '/tui-do', label: 'Túi Đồ', icon: Package, locked: true },
-  { to: '/thanh-tuu', label: 'Thành Tựu', icon: Trophy, locked: true },
-  { to: '/tong-mon', label: 'Tông Môn', icon: Users, locked: true },
 ];
 
 export function AppShell() {
+  useEffect(() => {
+    const tick = () => useGameStore.getState().refreshTimers();
+    tick();
+    const timer = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden">
       <img src={getBackground('sect-hall')} alt="" className="absolute inset-0 size-full object-cover" />

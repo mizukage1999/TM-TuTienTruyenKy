@@ -18,8 +18,8 @@ interface RosterPanelProps {
   onInspect: (hero: OwnedHero) => void;
 }
 
-const LEVELS = [21, 22, 23];
-const POWERS = [8000, 9000, 10000];
+const LEVELS = [1, 10, 20];
+const POWERS = [8000, 12000, 16000];
 
 function Filter({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: [string, string][] }) {
   return (
@@ -62,12 +62,12 @@ export function RosterPanel({ roster, slots, picking, pickedHero, onPick, onInsp
       className={`panel flex min-h-0 flex-col p-3 transition-shadow lg:w-[330px] xl:w-[400px] ${picking ? 'shadow-[0_0_0_2px_#f3c875,0_0_28px_#f3c87577]!' : ''}`}
     >
       <h2 className="mb-2 flex items-baseline justify-between px-1 font-bold">
-        Danh sách tướng <span className="text-xs font-medium text-mist">{heroes.length}/{roster.length}</span>
+        Danh sách tu sĩ <span className="text-xs font-medium text-mist">{heroes.length}/{roster.length}</span>
       </h2>
       <div className="grid grid-cols-3 gap-1.5">
         <Filter label="Lọc theo phe" value={faction} onChange={setFaction} options={[['', 'Mọi phe'], ...Object.entries(FACTIONS).map(([id, item]): [string, string] => [id, item.name])]} />
         <Filter label="Lọc theo vai trò" value={role} onChange={setRole} options={[['', 'Mọi vai trò'], ...Object.entries(ROLES).map(([id, item]): [string, string] => [id, item.name])]} />
-        <Filter label="Lọc theo độ hiếm" value={rarity} onChange={setRarity} options={[['', 'Mọi độ hiếm'], ['UR', 'UR'], ['SSR', 'SSR'], ['SR', 'SR']]} />
+        <Filter label="Lọc theo phẩm chất" value={rarity} onChange={setRarity} options={[['', 'Mọi phẩm chất'], ...Object.entries(RARITIES).map(([id, item]): [string, string] => [id, item.name])]} />
         <Filter label="Lọc theo cấp độ" value={minLevel} onChange={setMinLevel} options={[['', 'Mọi cấp'], ...LEVELS.map((level): [string, string] => [String(level), `Từ cấp ${level}`])]} />
         <Filter label="Lọc theo lực chiến" value={minPower} onChange={setMinPower} options={[['', 'Mọi lực chiến'], ...POWERS.map((power): [string, string] => [String(power), `Từ ${formatNumber(power)}`])]} />
         <Filter label="Sắp xếp" value={sort} onChange={(value) => setSort(value as SortKey)} options={[['power', 'Xếp: lực chiến'], ['level', 'Xếp: cấp độ'], ['rarity', 'Xếp: độ hiếm'], ['name', 'Xếp: tên']]} />
@@ -76,7 +76,7 @@ export function RosterPanel({ roster, slots, picking, pickedHero, onPick, onInsp
       {heroes.length === 0 ? (
         <div className="grid flex-1 place-items-center py-10 text-center text-sm text-mist">
           <p>
-            Không có tướng phù hợp bộ lọc.
+            Không có tu sĩ phù hợp bộ lọc.
             <button className="mt-3 block w-full font-semibold text-gold-2 underline underline-offset-4" onClick={clear}>Xóa bộ lọc</button>
           </p>
         </div>

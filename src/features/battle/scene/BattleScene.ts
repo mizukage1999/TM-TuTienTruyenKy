@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { getBackground, getCharacterArt, getFallbackArt } from '@/assets/manifest';
-import { FACTIONS, STATUSES, getUnitDef } from '@/data';
+import { CHAPTERS, FACTIONS, STATUSES, getUnitDef } from '@/data';
 import type { StageDef, VfxId } from '@/domain/types';
 import type { BattleRenderer } from '../director';
 import type { BattleEvent, BattleUnit } from '../engine/types';
@@ -63,7 +63,8 @@ export class BattleScene extends Phaser.Scene implements BattleRenderer {
   create() {
     createVfxTextures(this);
     this.background = this.add.image(0, 0, 'battle-bg').setDepth(-100);
-    this.tintLayer = this.add.rectangle(0, 0, 1, 1, this.stage.tint.color, this.stage.tint.alpha).setOrigin(0).setDepth(-99);
+    const tint = CHAPTERS.find((chapter) => chapter.id === this.stage.chapterId)?.tint ?? { color: 0x101a35, alpha: 0 };
+    this.tintLayer = this.add.rectangle(0, 0, 1, 1, tint.color, tint.alpha).setOrigin(0).setDepth(-99);
     this.dimLayer = this.add.rectangle(0, 0, 1, 1, 0x050a1c, 1).setOrigin(0).setDepth(-50).setAlpha(0);
 
     // Linh khí trôi nhẹ trên sàn đấu.
@@ -269,9 +270,10 @@ export class BattleScene extends Phaser.Scene implements BattleRenderer {
         playImpact(this, vfx, x, y, target.home.height, strong);
         this.flinch(target);
         if (strong || event.crit) this.cameras.main.shake(130, strong ? 0.0045 : 0.003);
+        if (event.immune) this.label(target, 'Miễn sát thương', '#B9C5D8', 0.8);
         if (event.absorbed > 0) this.label(target, `Hấp thụ ${formatNumber(event.absorbed)}`, '#8FE8D6', 0.72);
         const dealt = event.amount - event.absorbed;
-        if (dealt > 0) {
+        if (!event.immune && dealt > 0) {
           this.label(target, `-${formatNumber(dealt)}`, event.crit ? '#FFD166' : event.status ? '#E9A8FF' : '#FF8A7E', event.crit ? 1.45 : 1.05, event.crit);
         }
         break;
@@ -303,10 +305,14 @@ export class BattleScene extends Phaser.Scene implements BattleRenderer {
         this.label(this.get(event.target), event.immune ? 'Miễn nhiễm' : 'Kháng', '#B9C5D8', 0.7);
         break;
       case 'skip':
-        this.label(this.get(event.uid), 'Choáng', '#D3A6FF', 0.95);
+        this.label(this.get(event.uid), STATUSES[event.status].name, '#D3A6FF', 0.95);
         break;
       case 'death':
         this.die(this.get(event.target));
+        break;
+      case 'revive':
+        this.revive(this.get(event.target));
+        this.label(this.get(event.target), 'Hồi sinh', '#7CF0A8', 0.9);
         break;
       case 'end':
         this.setActive(null);
@@ -324,6 +330,7 @@ export class BattleScene extends Phaser.Scene implements BattleRenderer {
     for (const unit of units) {
       const actor = this.get(unit.uid);
       if (!unit.alive && !actor.dead) this.die(actor);
+      else if (unit.alive && actor.dead) this.revive(actor);
       else if (unit.alive) actor.root.setPosition(actor.home.x, actor.home.y).setAlpha(1);
     }
     this.setActive(null);
@@ -364,6 +371,15 @@ export class BattleScene extends Phaser.Scene implements BattleRenderer {
       .setDepth(4000);
     soul.explode(24);
     this.time.delayedCall(1200, () => soul.destroy());
+  }
+
+  private revive(actor: Actor) {
+    actor.dead = false;
+    actor.sprite.clearTint().setAlpha(1).setAngle(0).setPosition(0, 0);
+    actor.circle.setAlpha(0.32);
+    actor.shadow.setAlpha(1);
+    actor.root.setPosition(actor.home.x, actor.home.y).setAlpha(1);
+    this.startIdle(actor);
   }
 
   private celebrate(winner: BattleUnit['side']) {

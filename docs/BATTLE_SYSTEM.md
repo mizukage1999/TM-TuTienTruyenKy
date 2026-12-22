@@ -1,36 +1,46 @@
 # Hệ thống chiến đấu
 
-Mã nguồn: `src/features/battle/engine/`. Engine là TypeScript thuần, không import React hay Phaser.
+Mã nguồn: `src/features/battle/engine/`. Engine là TypeScript thuần, không import React hay Phaser, không dùng `Math.random`.
 
 ## Giao diện lập trình
 
 ```ts
 createBattle(config: BattleConfig): { state: BattleState; events: BattleEvent[] }
 performAction(state: BattleState, action: BattleAction): { state: BattleState; events: BattleEvent[] }
-chooseAction(state: BattleState): BattleAction // AI
+chooseAction(state: BattleState): BattleAction
 ```
 
 - `performAction` không sửa state đầu vào. Hành động sai luật ném `BattleRuleError`.
-- Mỗi lần gọi, engine chạy tiếp tới khi có nhân vật cần ra lệnh hoặc trận kết thúc.
 - RNG là mulberry32, trạng thái nằm trong `state.rng`. Cùng seed và cùng chuỗi lệnh luôn cho cùng kết quả.
 - Mỗi event kèm `snapshots`: HP, Nộ, sống/chết và trạng thái của các đơn vị vừa thay đổi. Phần hiển thị chỉ đọc snapshot, không tự tính.
 
+## Trận tự động
+
+Người chơi không ra lệnh trong trận. Mỗi lượt, `chooseAction` dùng kỹ năng Nộ nếu đủ Nộ và không bị câm lặng, nếu không thì đánh thường. Mục tiêu do `TargetRule` của kỹ năng và chiến thuật của đội quyết định.
+
+Chiến thuật chỉ ảnh hưởng đòn đơn khi còn nhiều mục tiêu hợp lệ:
+
+| Chiến thuật | Cách chọn |
+|---|---|
+| Đối vị | Địch cùng cột |
+| Kết liễu | Địch còn ít HP nhất trong tầm |
+| Diệt chủ lực | Địch có Công cao nhất trong tầm |
+
 ## Trình tự
 
-**Đầu trận:** tính chỉ số (cấp, sao, cộng hưởng, trận pháp, nội tại đội) → áp dụng nội tại đầu trận → vòng 1.
+**Đầu trận:** tính chỉ số qua `buildTeam()` (cấp, sao, cộng hưởng, duyên phận, trận pháp, nội tại đội) → áp dụng nội tại đầu trận → vòng 1. Nộ khởi đầu lấy từ dữ liệu từng nhân vật, cộng thêm cộng hưởng nếu có.
 
-**Đầu vòng:** xếp thứ tự theo tốc độ giảm dần. Bằng nhau thì người chơi trước, rồi ô có số nhỏ hơn. Thứ tự giữ nguyên hết vòng, nên tăng hoặc giảm tốc chỉ có tác dụng từ vòng sau.
+**Đầu vòng:** xếp thứ tự theo tốc độ giảm dần. Bằng nhau thì người chơi trước, rồi ô có số nhỏ hơn. Tăng hoặc giảm tốc có tác dụng từ vòng sau.
 
 **Lượt của một nhân vật:**
 
-1. Giảm hồi chiêu.
-2. Thiêu đốt, Trúng độc, Chảy máu gây sát thương. Có thể chết tại đây.
-3. Nội tại đầu lượt.
-4. Nếu bị Choáng thì bỏ lượt, chuyển sang bước 6.
-5. Hành động, áp dụng hiệu ứng, kiểm tra thắng thua.
-6. Giảm thời hạn trạng thái.
+1. Thiêu đốt, Trúng độc, Chảy máu gây sát thương.
+2. Nội tại đầu lượt.
+3. Nếu bị Choáng hoặc Đóng băng thì bỏ lượt.
+4. Hành động, áp dụng hiệu ứng, kiểm tra thắng thua.
+5. Giảm thời hạn trạng thái.
 
-Hết vòng 30 mà chưa phân thắng bại thì người chơi thua.
+Hết 30 vòng chưa phân thắng bại thì người chơi thua.
 
 ## Chỉ số
 
@@ -40,8 +50,6 @@ HP, ATK, DEF tăng theo cấp và sao:
 hệ số = (1 + 0,05 × (cấp − 1)) × (1 + 0,04 × (sao − 1))
 ```
 
-Tốc độ, chí mạng, sát thương chí mạng, chính xác, né tránh và kháng hiệu ứng không đổi theo cấp.
-
 ## Sát thương
 
 ```text
@@ -50,69 +58,29 @@ cuối = gốc × ngẫu nhiên(0,97–1,03) × chí mạng × hệ số nội t
 ```
 
 - Làm tròn đến số nguyên gần nhất, tối thiểu 1.
-- Tỷ lệ trúng = chính xác − né tránh, kẹp trong khoảng 30% đến 100%.
-- Đòn trượt thì hiệu ứng đi kèm lên mục tiêu đó cũng không trúng.
 - Hộ thuẫn bị trừ trước HP.
-- Sát thương theo lượt không chí mạng, không bị DEF giảm, không cho mục tiêu Nộ. Giá trị được chốt theo ATK của người gây lúc áp dụng.
+- Miễn sát thương bỏ qua đòn. Bất tử giữ HP tối thiểu 1.
+- Phản kích không lồng nhau.
 
 ## Nộ
 
-| Sự kiện | Nộ |
-|---|---|
-| Đánh thường | +25 |
-| Nhận một đòn đánh | +10 |
-| Tuyệt Kỹ | −100 |
-| Kỹ năng hồi chiêu | 0 |
-
-Nộ nằm trong khoảng 0 đến 100. Một số nội tại cộng thêm.
+Mỗi nhân vật có `RageRule`: `cost`, `start`, `onBasic`, `onHit`, `onKill`. Mặc định thường là 100 / 30 / 35 / 10 / 20, nhưng dữ liệu từng người có thể khác.
 
 ## Mục tiêu
 
-| Mã | Đối tượng | Người chơi chọn |
-|---|---|---|
-| `enemy-front` | Một địch hàng trước; hàng trước bị hạ hết thì hàng sau lộ | Có |
-| `enemy-back` | Một địch hàng sau; hàng sau bị hạ hết thì đánh hàng trước | Có |
-| `enemy-any` | Một địch bất kỳ, xuyên tuyến | Có |
-| `enemy-row` | Cả hàng của địch được chọn | Có |
-| `enemy-front-row` | Cả hàng trước, hoặc hàng sau nếu đã lộ | Không |
-| `enemy-all` | Toàn bộ địch | Không |
-| `enemy-random` | `hits` lần ngẫu nhiên, có thể trùng | Không |
-| `ally-lowest` | Đồng minh có tỷ lệ HP thấp nhất | Không |
-| `ally-strongest` | Đồng minh có ATK cao nhất | Không |
-| `ally-all`, `self` | Toàn đội, bản thân | Không |
-
-**Khiêu khích** chỉ ép đòn `enemy-front`. Kỹ năng xuyên tuyến và diện rộng không bị ép.
+Hàng trước che hàng sau với các đòn `enemy-front` và `enemy-front-row`. Khiêu khích chỉ ép đòn đơn thông thường. Các luật khác gồm hàng sau, cột, yếu nhất, mạnh nhất, toàn bộ, ngẫu nhiên, đồng minh thấp HP nhất và bản thân.
 
 ## Trạng thái
 
-| Trạng thái | Loại | Tầng tối đa | Tác dụng |
-|---|---|---|---|
-| Choáng | Bất lợi | 1 | Bỏ lượt |
-| Câm lặng | Bất lợi | 1 | Không dùng được Tuyệt Kỹ |
-| Thiêu đốt | Bất lợi | 1 | Mất HP đầu lượt |
-| Trúng độc | Bất lợi | 5 | Mất HP đầu lượt theo số tầng |
-| Chảy máu | Bất lợi | 3 | Mất HP đầu lượt theo số tầng |
-| Giảm công, thủ, tốc | Bất lợi | 1 | Giảm ATK, DEF, SPD |
-| Tăng công, thủ, tốc | Có lợi | 1 | Tăng ATK, DEF, SPD |
-| Hộ thuẫn | Có lợi | 1 | Hấp thụ sát thương |
-| Khiêu khích | Có lợi | 1 | Ép đòn đơn thông thường |
+Choáng, Đóng băng, Câm lặng, Thiêu đốt, Trúng độc, Chảy máu, Hộ thuẫn, Khiêu khích, Phản kích, Miễn sát thương, Bất tử, Hút máu, cùng tăng/giảm Công, Thủ, Tốc.
 
-- Thời hạn giảm ở cuối lượt của người mang. Choáng vẫn tiêu hao thời hạn.
-- Trạng thái nhận trong chính lượt của mình có cờ `fresh` và không bị trừ thời hạn ngay lượt đó.
-- Áp dụng lại: cộng tầng tới giới hạn, giữ thời hạn dài hơn và giá trị lớn hơn. Hộ thuẫn không cộng dồn.
-- Xác suất trúng bất lợi = tỷ lệ của kỹ năng × (1 − kháng hiệu ứng). Miễn nhiễm được xét trước.
-- Giải bất lợi chỉ xóa hiệu ứng bất lợi. Xóa buff chỉ xóa hiệu ứng có lợi.
+Thời hạn giảm ở cuối lượt của người mang. HUD hiện biểu tượng và số tầng khi lớn hơn 1.
 
-## AI
+## Nội tại
 
-AI chấm điểm mọi cặp kỹ năng và mục tiêu hợp lệ rồi chọn điểm cao nhất, không dùng RNG. Dùng chung cho kẻ địch, nút Tự động và nút Bỏ qua.
-
-- Sát thương tính theo ước lượng thật, không vượt quá HP còn lại của mục tiêu.
-- Kết liễu được thưởng điểm lớn, nhất là mục tiêu ATK cao và gần đầy Nộ.
-- Hồi máu có giá trị cao hơn khi đồng minh dưới 60% HP, cao nhất khi dưới 35%.
-- Khống chế được chấm theo mức nguy hiểm của mục tiêu, bỏ qua mục tiêu miễn nhiễm hoặc đã dính.
+Nội tại có thể là hệ số thường trực hoặc kích hoạt theo sự kiện: đầu trận, đầu lượt, đánh thường, Nộ, chí mạng, nhận sát thương, HP thấp, đồng đội gục, hạ địch, bản thân gục.
 
 ## Thêm nội dung
 
-- **Tướng hoặc kỹ năng mới:** thêm dữ liệu vào `src/data/heroes.ts`, ghép từ các hiệu ứng có sẵn: `damage`, `heal`, `shield`, `status`, `cleanse`, `dispel`, `rage`, `detonate`.
-- **Hiệu ứng hoặc nội tại kiểu mới:** thêm kiểu vào `src/domain/types.ts`, xử lý trong `engine.ts`, chấm điểm trong `ai.ts`, viết test.
+- Tu sĩ hoặc kỹ năng mới: thêm dữ liệu vào `src/data`, ghép từ các hiệu ứng trong `src/data/kit.ts`.
+- Hiệu ứng mới: thêm kiểu vào `src/domain/types.ts`, xử lý trong `engine.ts`, viết test.

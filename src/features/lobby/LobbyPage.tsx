@@ -1,103 +1,105 @@
-import { Check, Coins, Gem, Lock, Swords, UsersRound } from 'lucide-react';
-import { useMemo } from 'react';
+import {
+  Castle, Flower2, Gem, Lock, Map, Package, Sparkles, Swords, Trophy, Users, UsersRound, type LucideIcon,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { getCharacterArt } from '@/assets/manifest';
-import { Portrait } from '@/components/ui/Portrait';
-import { STAGES, getUnitDef } from '@/data';
-import { getTeamPower, isFullTeam } from '@/domain/rules/team';
-import type { StageDef } from '@/domain/types';
+import { CHAPTERS, STAGES, getUnitDef } from '@/data';
+import { isFullTeam } from '@/domain/rules/team';
 import { formatNumber } from '@/features/battle/log';
-import { getCurrentStage, isStageUnlocked, useGameStore, useSavedPower } from '@/stores/gameStore';
+import { IdlePanel } from '@/features/idle/IdlePanel';
+import { getCurrentStage, useGameStore, useSavedPower } from '@/stores/gameStore';
 
-function StageCard({ stage }: { stage: StageDef }) {
-  const cleared = useGameStore((state) => state.clearedStages);
-  const ready = useGameStore((state) => isFullTeam(state.formation.slots));
-  const navigate = useNavigate();
-  const unlocked = isStageUnlocked(stage, cleared);
-  const done = cleared.includes(stage.id);
-  const power = useMemo(() => getTeamPower(stage.enemies, stage.formationId), [stage]);
-  const foes = [...new Set(stage.enemies.map((enemy) => enemy.heroId))];
-
-  return (
-    <li className={`panel p-4 ${unlocked ? '' : 'brightness-75 saturate-50'}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-gold">Ải {String(stage.number).padStart(2, '0')}</p>
-          <h3 className="text-lg leading-tight font-bold">{stage.name}</h3>
-        </div>
-        {done && (
-          <span className="flex items-center gap-1 text-xs font-semibold text-jade">
-            <Check size={14} /> Đã vượt
-          </span>
-        )}
-      </div>
-      <p className="mt-1.5 text-xs leading-relaxed text-mist">{stage.description}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {foes.map((id) => (
-          <Portrait key={id} heroId={id} flip className="size-9 rounded border border-gold/60" />
-        ))}
-        <span className="ml-auto text-right text-xs text-mist">
-          Lực chiến địch
-          <b className="block text-sm text-cream tabular-nums">{formatNumber(power)}</b>
-        </span>
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="flex items-center gap-3 text-xs font-semibold">
-          <span className="flex items-center gap-1"><Coins size={14} className="text-gold-2" />{formatNumber(stage.rewards.gold)}</span>
-          {!done && <span className="flex items-center gap-1"><Gem size={14} className="text-[#7fc8ff]" />{stage.rewards.spiritStones}</span>}
-        </span>
-        <button
-          className={`btn ${unlocked && !done ? 'btn-gold' : 'btn-blue'} px-4!`}
-          disabled={!unlocked}
-          onClick={() => navigate(ready ? `/tran-chien/${stage.id}` : '/doi-hinh')}
-        >
-          {unlocked ? <Swords size={17} /> : <Lock size={15} />}
-          {!unlocked ? `Vượt ải ${stage.number - 1} để mở` : !ready ? 'Xếp đủ đội hình' : done ? 'Đánh lại' : 'Khiêu chiến'}
-        </button>
-      </div>
-    </li>
-  );
-}
+const ACTIVITIES: { to: string; label: string; hint: string; icon: LucideIcon; locked?: boolean }[] = [
+  { to: '/chien-dich', label: 'Chiến dịch', hint: 'Vượt ải chính tuyến', icon: Map },
+  { to: '/tu-si', label: 'Tu sĩ', hint: 'Xem và tăng cấp', icon: UsersRound },
+  { to: '/doi-hinh', label: 'Đội hình', hint: 'Xếp 6 tu sĩ', icon: Swords },
+  { to: '/treo-may', label: 'Treo máy', hint: 'Nhận tài nguyên', icon: Sparkles },
+  { to: '/tam-tien-dai', label: 'Tầm Tiên Đài', hint: 'Đang phát triển', icon: Gem, locked: true },
+  { to: '/tu-luyen', label: 'Tu luyện', hint: 'Đang phát triển', icon: Flower2, locked: true },
+  { to: '/hoat-dong', label: 'Hoạt động', hint: 'Boss, đấu trường', icon: Trophy },
+  { to: '/tui-do', label: 'Túi đồ', hint: 'Đang phát triển', icon: Package, locked: true },
+  { to: '/tong-mon', label: 'Tông môn', hint: 'Đang phát triển', icon: Users, locked: true },
+];
 
 export function LobbyPage() {
   const slots = useGameStore((state) => state.formation.slots);
   const cleared = useGameStore((state) => state.clearedStages);
+  const ready = useGameStore((state) => isFullTeam(state.formation.slots));
   const power = useSavedPower();
+  const navigate = useNavigate();
   const stage = getCurrentStage(cleared);
+  const chapter = CHAPTERS.find((item) => item.id === stage.chapterId);
   const leader = getUnitDef(slots[1] ?? slots.find(Boolean) ?? 'ninh-vo-tran');
+  const finished = cleared.length === STAGES.length;
 
   return (
-    <div className="fade-in mx-auto flex h-full max-w-[1500px] flex-col gap-4 overflow-y-auto p-3 lg:flex-row lg:items-stretch lg:overflow-hidden lg:p-6">
-      <section className="relative flex min-h-[270px] flex-1 items-end lg:min-h-0" aria-label="Chủ tướng">
+    <div className="fade-in mx-auto flex h-full max-w-[1600px] flex-col gap-3 overflow-y-auto p-3 lg:flex-row lg:items-stretch lg:overflow-hidden lg:p-5">
+      <aside className="flex flex-none flex-col gap-3 lg:w-[320px]">
+        <IdlePanel compact />
+        <section className="panel p-3">
+          <h2 className="text-sm font-bold text-gold-2">Mục tiêu tiếp theo</h2>
+          <p className="mt-1 text-sm leading-relaxed">
+            {finished
+              ? 'Ma Tôn đã bại. Có thể đánh lại mọi ải, tăng cấp tu sĩ và chỉnh đội hình.'
+              : `${chapter?.name ?? 'Chiến dịch'}: ải ${stage.code} ${stage.name}.`}
+          </p>
+          <p className="mt-2 text-xs text-mist">Đã vượt {cleared.length}/{STAGES.length} ải. Lực chiến đội {formatNumber(power)}.</p>
+        </section>
+      </aside>
+
+      <section className="relative flex min-h-[280px] flex-1 items-end lg:min-h-0" aria-label="Chủ tướng">
         <img
           src={getCharacterArt(leader.id)}
           alt={leader.name}
           draggable={false}
           className="float absolute right-0 bottom-0 h-[95%] max-w-none object-contain drop-shadow-[0_0_28px_#8fc2ff88] sm:right-[8%] lg:right-[4%] lg:h-[98%]"
         />
-        <div className="relative max-w-[62%] pb-2 lg:max-w-md lg:pb-8">
-          <h1 className="text-gold text-4xl leading-[1.15] font-extrabold sm:text-5xl xl:text-6xl">
+        <div className="relative max-w-[70%] pb-2 lg:max-w-md lg:pb-8">
+          <p className="text-xs font-semibold tracking-wide text-gold-2 uppercase">Đại sảnh tông môn</p>
+          <h1 className="text-gold mt-1 text-4xl leading-[1.15] font-extrabold sm:text-5xl xl:text-6xl">
             Thiên Mệnh
             <span className="block text-xl font-bold sm:text-2xl xl:text-3xl">Tu Tiên Truyền Kỳ</span>
           </h1>
           <p className="mt-3 text-sm leading-relaxed [text-shadow:0_1px_4px_#050a1c]">
-            {cleared.length === STAGES.length
-              ? 'Ma Tôn đã bại. Có thể đánh lại mọi ải để thử đội hình mới.'
-              : `Trận kế tiếp: ải ${stage.number}, ${stage.name}.`}
+            {finished
+              ? 'Trận cuối đã khép. Treo máy, tăng cấp và thử đội hình mới trước khi các hoạt động sau mở ra.'
+              : `Trận kế tiếp: ải ${stage.code}, ${stage.name}.`}
           </p>
-          <Link to="/doi-hinh" className="btn btn-blue mt-4">
-            <UsersRound size={18} /> Đội hình
-            <span className="text-gold-2 tabular-nums">{formatNumber(power)}</span>
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              className="btn btn-gold"
+              onClick={() => navigate(ready ? `/tran-chien/${stage.id}` : '/doi-hinh')}
+            >
+              <Swords size={18} /> {ready ? (finished ? 'Đánh lại ải cuối' : 'Khiêu chiến') : 'Xếp đủ đội hình'}
+            </button>
+            <Link to="/doi-hinh" className="btn btn-blue">
+              <Castle size={18} /> Đội hình
+            </Link>
+          </div>
         </div>
       </section>
-      <section className="flex-none lg:w-[400px] lg:overflow-y-auto" aria-labelledby="stages">
-        <h2 id="stages" className="plate mb-3 text-base">Vượt ải</h2>
-        <ol className="grid gap-3 md:max-lg:grid-cols-2">
-          {STAGES.map((item) => (
-            <StageCard key={item.id} stage={item} />
+
+      <section className="flex-none lg:w-[340px] lg:overflow-y-auto" aria-labelledby="activities">
+        <h2 id="activities" className="plate mb-3 text-base">Hoạt động</h2>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+          {ACTIVITIES.map(({ to, label, hint, icon: Icon, locked }) => (
+            <li key={to}>
+              <Link
+                to={to}
+                className={`panel-soft flex min-h-[88px] flex-col items-start justify-between p-3 transition hover:brightness-125 ${locked ? 'opacity-80' : ''}`}
+              >
+                <span className="flex w-full items-center justify-between">
+                  <Icon size={22} className="text-gold-2" />
+                  {locked && <Lock size={13} className="text-mist" aria-label="Đang phát triển" />}
+                </span>
+                <span>
+                  <b className="block text-sm">{label}</b>
+                  <span className="text-[11px] text-mist">{hint}</span>
+                </span>
+              </Link>
+            </li>
           ))}
-        </ol>
+        </ul>
       </section>
     </div>
   );

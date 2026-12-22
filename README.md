@@ -1,6 +1,6 @@
 # Thiên Mệnh – Tu Tiên Truyền Kỳ
 
-Game tiên hiệp H5 theo lượt 6 đấu 6, chạy trên trình duyệt. Xếp đội sáu tướng, chọn trận pháp, vượt ba ải và hạ Ma Tôn.
+Game đấu tướng tiên hiệp H5. Xếp sáu tu sĩ, vượt chiến dịch tự động theo lượt, nhận thưởng, tăng cấp và treo máy.
 
 ## Chạy game
 
@@ -24,14 +24,13 @@ npm run preview
 
 ## Cách chơi
 
-1. Ở Đại Sảnh, bấm **Khiêu chiến** để đánh ngay với đội có sẵn, hoặc vào **Đội Hình** để tự xếp.
-2. Tới lượt tướng của mình, bấm một kẻ địch có mũi tên đỏ để đánh thường, hoặc chọn kỹ năng trước.
-3. Đánh thường và nhận đòn đều tích Nộ. Đủ 100 Nộ thì dùng được Tuyệt Kỹ.
-4. Hạ hết hàng trước thì mới đánh được hàng sau, trừ các kỹ năng xuyên tuyến.
+1. Ở Đại Sảnh, nhận thưởng treo máy, xem mục tiêu tiếp theo, rồi bấm **Khiêu chiến** hoặc vào **Đội Hình**.
+2. Xếp đủ sáu tu sĩ, chọn trận pháp và chiến thuật, rồi lưu.
+3. Trận 6 đấu 6 tự động chạy. Đủ Nộ thì tu sĩ dùng kỹ năng Nộ. Có thể tạm dừng, đổi tốc độ x1/x2/x3 hoặc bỏ qua diễn hoạt.
+4. Thắng thì nhận vàng, Tu Linh Đan, và lần đầu có thể nhận linh thạch cùng tu sĩ mới.
+5. Vào **Tu Sĩ** để tăng cấp bằng vàng và Tu Linh Đan.
 
-Trong trận có Tự động, tốc độ x1/x2, Tạm dừng và Bỏ qua. Trên bàn phím, `1` `2` `3` để chọn kỹ năng.
-
-Tiến trình lưu trên trình duyệt đang dùng. Xóa dữ liệu trang web sẽ mất tiến trình.
+Tiến trình lưu trên trình duyệt đang dùng. Xóa dữ liệu trang web sẽ mất tiến trình. Bản này tính giờ treo máy theo đồng hồ máy.
 
 ## Kiểm thử
 
@@ -55,7 +54,7 @@ Script tách nền, cắt chân dung và xuất WebP vào `src/assets/`. Nếu b
 
 ## Chưa có trong bản này
 
-Chiêu mộ, nâng cấp, trang bị, PvP, tài khoản và âm thanh. Các mục này được ghi "Đang phát triển" trong game.
+Tầm Tiên Đài, tăng sao, đột phá, trang bị, pháp bảo, cảnh giới và Thiên Kiếp, túi đồ, đấu trường, tông môn, đạo lữ, nhiệm vụ, sự kiện, tài khoản và âm thanh. Các mục này được ghi "Đang phát triển" trong game.
 
 ## Tài liệu
 
@@ -65,3 +64,4 @@ Chiêu mộ, nâng cấp, trang bị, PvP, tài khoản và âm thanh. Các mụ
 - [Kiến trúc](docs/ARCHITECTURE.md)
 - [Kế hoạch triển khai](docs/IMPLEMENTATION_PLAN.md)
 - [Yêu cầu gốc](docs/MASTER_PROMPT.md)
+- [Yêu cầu V2](docs/MASTER_PROMPT_V2.md)

@@ -1,4 +1,4 @@
-import type { FormationId, SkillDef, Stats, StatusId, TeamMember } from '@/domain/types';
+import type { FormationId, SkillDef, Stats, StatusId, TacticId, TeamMember } from '@/domain/types';
 
 export type Side = 'player' | 'enemy';
 
@@ -23,9 +23,11 @@ export interface BattleUnit {
   healBonus: number;
   hp: number;
   rage: number;
+  rageCost: number;
   alive: boolean;
   statuses: ActiveStatus[];
-  cooldowns: Record<string, number>;
+  /** Số lần mỗi nội tại đã kích hoạt trong trận. */
+  passiveUses: Record<string, number>;
 }
 
 export interface BattleState {
@@ -35,15 +37,17 @@ export interface BattleState {
   /** Thứ tự hành động của vòng hiện tại. */
   order: string[];
   turnIndex: number;
-  /** Nhân vật đang chờ lệnh; null khi trận đã kết thúc. */
+  /** Nhân vật đang chờ hành động; null khi trận đã kết thúc. */
   activeUid: string | null;
   winner: Side | null;
   endReason: 'defeat' | 'timeout' | null;
+  tactics: Record<Side, TacticId>;
 }
 
 export interface TeamConfig {
   members: TeamMember[];
   formationId?: FormationId;
+  tactic?: TacticId;
 }
 
 export interface BattleConfig {
@@ -55,7 +59,6 @@ export interface BattleConfig {
 export interface BattleAction {
   uid: string;
   skillId: string;
-  targetUid?: string;
 }
 
 /** Trạng thái hiển thị của một nhân vật ngay sau sự kiện. */
@@ -64,7 +67,7 @@ export type UnitSnapshot = Pick<BattleUnit, 'uid' | 'hp' | 'rage' | 'alive' | 's
 export type BattleEventBody =
   | { type: 'round'; round: number; order: string[] }
   | { type: 'turn'; uid: string }
-  | { type: 'skip'; uid: string }
+  | { type: 'skip'; uid: string; status: StatusId }
   | {
       type: 'action';
       uid: string;
@@ -74,6 +77,7 @@ export type BattleEventBody =
       motion: SkillDef['motion'];
       targets: string[];
     }
+  | { type: 'passive'; uid: string; name: string }
   | {
       type: 'damage';
       target: string;
@@ -83,6 +87,7 @@ export type BattleEventBody =
       crit: boolean;
       /** Có giá trị khi là sát thương theo lượt. */
       status?: StatusId;
+      immune?: boolean;
     }
   | { type: 'miss'; uid: string; target: string }
   | { type: 'heal'; target: string; amount: number }
@@ -92,6 +97,7 @@ export type BattleEventBody =
   | { type: 'statusEnd'; target: string; status: StatusId; reason: 'expired' | 'cleansed' | 'dispelled' | 'broken' }
   | { type: 'rage'; target: string; amount: number }
   | { type: 'death'; target: string }
+  | { type: 'revive'; target: string; hp: number }
   | { type: 'end'; winner: Side; reason: 'defeat' | 'timeout' };
 
 export type BattleEvent = BattleEventBody & { snapshots: UnitSnapshot[] };

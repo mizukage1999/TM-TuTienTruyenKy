@@ -4,15 +4,13 @@ import { createBattle, performAction } from './engine/engine';
 import type { BattleAction, BattleEvent, BattleState, BattleUnit, Side, TeamConfig, UnitSnapshot } from './engine/types';
 import { describeEvent, type LogEntry } from './log';
 
-type Phase = 'loading' | 'playing' | 'awaiting' | 'ended';
+type Phase = 'loading' | 'playing' | 'ended';
 
 interface BattleStore {
   phase: Phase;
   stage: StageDef | null;
-  /** Kết quả đã tính xong của engine. Có thể đi trước phần đang hiển thị. */
   state: BattleState | null;
   queue: BattleEvent[];
-  /** Phần đang hiển thị, cập nhật theo từng sự kiện được phát. */
   units: BattleUnit[];
   round: number;
   order: string[];
@@ -20,9 +18,6 @@ interface BattleStore {
   winner: Side | null;
   log: LogEntry[];
   cutIn: { uid: string; skillName: string } | null;
-
-  selectedSkillId: string | null;
-  pendingAction: BattleAction | null;
   paused: boolean;
   skipping: boolean;
 
@@ -30,10 +25,7 @@ interface BattleStore {
   resolve(action: BattleAction): void;
   takeEvent(): BattleEvent | undefined;
   present(event: BattleEvent): void;
-  awaitCommand(skillId: string): void;
   finish(): void;
-  selectSkill(skillId: string): void;
-  submit(action: BattleAction): void;
   setPaused(paused: boolean): void;
   skip(): void;
   setCutIn(cutIn: BattleStore['cutIn']): void;
@@ -62,8 +54,6 @@ export const useBattleStore = create<BattleStore>((set, get) => ({
   winner: null,
   log: [],
   cutIn: null,
-  selectedSkillId: null,
-  pendingAction: null,
   paused: false,
   skipping: false,
 
@@ -71,14 +61,13 @@ export const useBattleStore = create<BattleStore>((set, get) => ({
     const { state, events } = createBattle({
       seed,
       player,
-      enemy: { members: stage.enemies, formationId: stage.formationId },
+      enemy: { members: stage.enemies, formationId: stage.formationId, tactic: 'balanced' },
     });
     set({
       phase: 'playing',
       stage,
       state,
       queue: events,
-      // Trạng thái trước mọi sự kiện: đầy máu, chưa có Nộ và hiệu ứng.
       units: state.units.map((unit) => ({ ...unit, hp: unit.stats.hp, rage: 0, alive: true, statuses: [] })),
       round: 1,
       order: [],
@@ -86,8 +75,6 @@ export const useBattleStore = create<BattleStore>((set, get) => ({
       winner: null,
       log: [],
       cutIn: null,
-      selectedSkillId: null,
-      pendingAction: null,
       paused: false,
       skipping: false,
     });
@@ -97,7 +84,7 @@ export const useBattleStore = create<BattleStore>((set, get) => ({
     const { state, queue } = get();
     if (!state) return;
     const step = performAction(state, action);
-    set({ state: step.state, queue: [...queue, ...step.events], pendingAction: null, phase: 'playing', selectedSkillId: null });
+    set({ state: step.state, queue: [...queue, ...step.events], phase: 'playing' });
   },
 
   takeEvent() {
@@ -119,14 +106,7 @@ export const useBattleStore = create<BattleStore>((set, get) => ({
     });
   },
 
-  awaitCommand: (skillId) => set({ phase: 'awaiting', selectedSkillId: skillId }),
   finish: () => set({ phase: 'ended', cutIn: null, paused: false, skipping: false }),
-  selectSkill: (selectedSkillId) => {
-    if (get().phase === 'awaiting') set({ selectedSkillId });
-  },
-  submit: (pendingAction) => {
-    if (get().phase === 'awaiting' && !get().paused) set({ pendingAction });
-  },
   setPaused: (paused) => {
     if (get().phase !== 'ended') set({ paused });
   },

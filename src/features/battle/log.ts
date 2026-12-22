@@ -30,6 +30,7 @@ export function describeEvent(event: BattleEvent, units: BattleUnit[]): LogSegme
     case 'damage': {
       const amount: LogSegment = { text: formatNumber(event.amount), tone: 'damage' };
       const absorbed = event.absorbed > 0 ? text(` (hộ thuẫn hấp thụ ${formatNumber(event.absorbed)})`) : text('');
+      if (event.immune) return [name(event.target), text(' miễn sát thương')];
       if (event.status) return [name(event.target), text(` mất `), amount, text(` vì ${STATUSES[event.status].name}`), absorbed];
       return [name(event.target), text(event.crit ? ' trúng đòn chí mạng, chịu ' : ' chịu '), amount, text(' sát thương'), absorbed];
     }
@@ -50,9 +51,13 @@ export function describeEvent(event: BattleEvent, units: BattleUnit[]): LogSegme
         text(event.reason === 'broken' ? ' bị phá hộ thuẫn' : ` được xóa ${STATUSES[event.status].name}`),
       ];
     case 'skip':
-      return [name(event.uid), text(' bị choáng, mất lượt')];
+      return [name(event.uid), text(` bị ${STATUSES[event.status].name.toLocaleLowerCase('vi')}, mất lượt`)];
+    case 'passive':
+      return [name(event.uid), text(' kích hoạt '), { text: event.name, tone: 'skill' }];
     case 'death':
       return [name(event.target), text(' đã bị hạ gục')];
+    case 'revive':
+      return [name(event.target), text(' được hồi sinh')];
     case 'end':
       return [text(event.winner === 'player' ? 'Trận đấu kết thúc: Thắng lợi' : event.reason === 'timeout' ? 'Hết 30 lượt: Thất bại' : 'Trận đấu kết thúc: Thất bại')];
     case 'turn':

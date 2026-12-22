@@ -1,50 +1,69 @@
-import { DEFAULT_SLOTS, FORMATIONS, STAGES, STARTER_HEROES, isPlayableHero } from '@/data';
+import {
+  DEFAULT_SLOTS, ENERGY, FORMATIONS, HERO_LEVEL_CAP, RARITIES, STAGES, STARTER_HEROES, STARTING_RESOURCES, TACTICS,
+  getUnitDef, isPlayableHero,
+} from '@/data';
 import { TEAM_SIZE } from '@/domain/rules/team';
-import type { FormationId, FormationState, OwnedHero } from '@/domain/types';
+import type { FormationId, FormationState, OwnedHero, TacticId } from '@/domain/types';
 
 export interface PlayerProfile {
   name: string;
   level: number;
   gold: number;
   spiritStones: number;
+  essence: number;
   energy: number;
   maxEnergy: number;
 }
 
 export interface GameSettings {
-  speed: 1 | 2;
-  auto: boolean;
+  speed: 1 | 2 | 3;
   music: boolean;
   sfx: boolean;
 }
 
 export interface SaveData {
-  version: 1;
+  version: 2;
   profile: PlayerProfile;
   roster: OwnedHero[];
   formation: FormationState;
   clearedStages: string[];
   settings: GameSettings;
+  idleStartedAt: number;
+  energyUpdatedAt: number;
 }
 
-/** Thay bản cài đặt này bằng API khi có máy chủ; phần còn lại của game không cần đổi. */
 export interface SaveRepository {
   load(): SaveData;
-  /** Trả về false nếu trình duyệt từ chối ghi. */
   save(data: SaveData): boolean;
   clear(): void;
 }
 
 export const SAVE_KEY = 'thien-menh/save';
 
-export function createDefaultSave(): SaveData {
+const starterHero = (heroId: string): OwnedHero => ({
+  heroId,
+  level: 1,
+  stars: RARITIES[getUnitDef(heroId).rarity].stars,
+});
+
+export function createDefaultSave(now = Date.now()): SaveData {
   return {
-    version: 1,
-    profile: { name: 'Vân Du Khách', level: 24, gold: 50000, spiritStones: 600, energy: 120, maxEnergy: 120 },
-    roster: STARTER_HEROES.map((hero) => ({ ...hero })),
-    formation: { slots: [...DEFAULT_SLOTS], formationId: 'huyen-son' },
+    version: 2,
+    profile: {
+      name: 'Vân Du Khách',
+      level: 1,
+      gold: STARTING_RESOURCES.gold,
+      spiritStones: STARTING_RESOURCES.spiritStones,
+      essence: STARTING_RESOURCES.essence,
+      energy: ENERGY.max,
+      maxEnergy: ENERGY.max,
+    },
+    roster: STARTER_HEROES.map(starterHero),
+    formation: { slots: [...DEFAULT_SLOTS], formationId: 'huyen-son', tactic: 'balanced' },
     clearedStages: [],
-    settings: { speed: 1, auto: false, music: true, sfx: true },
+    settings: { speed: 1, music: true, sfx: true },
+    idleStartedAt: now,
+    energyUpdatedAt: now,
   };
 }
 
@@ -54,59 +73,76 @@ const count = (value: unknown, fallback: number, max = Number.MAX_SAFE_INTEGER):
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.min(max, Math.floor(value)) : fallback;
 const flag = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
 
-/** Kiểm tra từng phần; phần hỏng về mặc định, phần còn tốt được giữ lại. */
-export function parseSave(raw: unknown): SaveData {
-  const base = createDefaultSave();
-  if (!isObject(raw) || raw.version !== 1) return base;
+export function parseSave(raw: unknown, now = Date.now()): SaveData {
+  const base = createDefaultSave(now);
+  if (!isObject(raw) || raw.version !== 2) return base;
 
   const profile = isObject(raw.profile) ? raw.profile : {};
   const settings = isObject(raw.settings) ? raw.settings : {};
   const formation = isObject(raw.formation) ? raw.formation : {};
 
-  const roster = base.roster.map((hero) => {
-    const saved = Array.isArray(raw.roster)
-      ? raw.roster.find((item): item is Json => isObject(item) && item.heroId === hero.heroId)
-      : undefined;
-    return saved
-      ? { heroId: hero.heroId, level: Math.max(1, count(saved.level, hero.level, 100)), stars: Math.max(1, count(saved.stars, hero.stars, 6)) }
-      : hero;
-  });
+  const roster: OwnedHero[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(raw.roster)) {
+    for (const item of raw.roster) {
+      if (!isObject(item) || typeof item.heroId !== 'string' || !isPlayableHero(item.heroId) || seen.has(item.heroId)) continue;
+      seen.add(item.heroId);
+      roster.push({
+        heroId: item.heroId,
+        level: Math.max(1, count(item.level, 1, HERO_LEVEL_CAP)),
+        stars: Math.max(1, count(item.stars, RARITIES[getUnitDef(item.heroId).rarity].stars, 6)),
+      });
+    }
+  }
+  for (const heroId of STARTER_HEROES) {
+    if (!seen.has(heroId)) roster.push(starterHero(heroId));
+  }
 
+  const owned = new Set(roster.map((hero) => hero.heroId));
   let slots = base.formation.slots;
   if (Array.isArray(formation.slots) && formation.slots.length === TEAM_SIZE) {
-    const seen = new Set<string>();
+    const used = new Set<string>();
     slots = formation.slots.map((id: unknown) => {
-      if (typeof id !== 'string' || !isPlayableHero(id) || seen.has(id)) return null;
-      seen.add(id);
+      if (typeof id !== 'string' || !owned.has(id) || used.has(id)) return null;
+      used.add(id);
       return id;
     });
   }
+
   const formationId =
     typeof formation.formationId === 'string' && Object.hasOwn(FORMATIONS, formation.formationId)
       ? (formation.formationId as FormationId)
       : base.formation.formationId;
+  const tactic =
+    typeof formation.tactic === 'string' && Object.hasOwn(TACTICS, formation.tactic)
+      ? (formation.tactic as TacticId)
+      : base.formation.tactic;
+
+  const speed = settings.speed === 2 || settings.speed === 3 ? settings.speed : 1;
 
   return {
-    version: 1,
+    version: 2,
     profile: {
       name: typeof profile.name === 'string' && profile.name.trim() ? profile.name.slice(0, 24) : base.profile.name,
-      level: Math.max(1, count(profile.level, base.profile.level)),
+      level: Math.max(1, count(profile.level, base.profile.level, 99)),
       gold: count(profile.gold, base.profile.gold),
       spiritStones: count(profile.spiritStones, base.profile.spiritStones),
-      energy: count(profile.energy, base.profile.energy),
-      maxEnergy: count(profile.maxEnergy, base.profile.maxEnergy),
+      essence: count(profile.essence, base.profile.essence),
+      energy: count(profile.energy, base.profile.energy, ENERGY.max),
+      maxEnergy: ENERGY.max,
     },
     roster,
-    formation: { slots, formationId },
+    formation: { slots, formationId, tactic },
     clearedStages: STAGES.map((stage) => stage.id).filter(
       (id) => Array.isArray(raw.clearedStages) && raw.clearedStages.includes(id),
     ),
     settings: {
-      speed: settings.speed === 2 ? 2 : 1,
-      auto: flag(settings.auto, base.settings.auto),
+      speed,
       music: flag(settings.music, base.settings.music),
       sfx: flag(settings.sfx, base.settings.sfx),
     },
+    idleStartedAt: count(raw.idleStartedAt, now),
+    energyUpdatedAt: count(raw.energyUpdatedAt, now),
   };
 }
 

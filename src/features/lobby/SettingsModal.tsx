@@ -22,8 +22,22 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title="Cài đặt" onClose={onClose}>
-      <Toggle label="Tự động chiến đấu" checked={settings.auto} onChange={(auto) => updateSettings({ auto })} />
-      <Toggle label="Tốc độ x2" checked={settings.speed === 2} onChange={(fast) => updateSettings({ speed: fast ? 2 : 1 })} />
+      <div className="border-b border-gold/20 py-3">
+        <p className="font-semibold">Tốc độ trận đấu</p>
+        <p className="mt-1 text-xs text-mist">Trận luôn tự động. Có thể tạm dừng hoặc bỏ qua diễn hoạt.</p>
+        <div className="mt-3 flex gap-2">
+          {([1, 2, 3] as const).map((speed) => (
+            <button
+              key={speed}
+              className={`btn flex-1 ${settings.speed === speed ? 'btn-gold' : 'btn-blue'}`}
+              aria-pressed={settings.speed === speed}
+              onClick={() => updateSettings({ speed })}
+            >
+              x{speed}
+            </button>
+          ))}
+        </div>
+      </div>
       <Toggle label="Nhạc nền" hint="Đã lưu lựa chọn, bản này chưa có nhạc." checked={settings.music} onChange={(music) => updateSettings({ music })} />
       <Toggle label="Âm thanh hiệu ứng" hint="Đã lưu lựa chọn, bản này chưa có âm thanh." checked={settings.sfx} onChange={(sfx) => updateSettings({ sfx })} />
       <div className="pt-4">

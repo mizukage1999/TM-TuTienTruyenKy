@@ -1,32 +1,32 @@
 # Kế hoạch triển khai
 
-## Bản 0.1: chơi được từ đầu đến cuối
+## Bản hiện tại: vòng chơi V2 tối thiểu
 
-- [x] Khung dự án, TypeScript strict, công cụ kiểm thử
-- [x] Dữ liệu 12 tướng, 6 kẻ địch, 3 trận pháp, 3 ải
-- [x] Battle Engine và AI, có unit test cho 17 tình huống ở mục 15 của tài liệu gốc
-- [x] Artwork nguyên bản, manifest và SVG dự phòng
-- [x] Hệ thống giao diện, header, điều hướng, Đại Sảnh
-- [x] Đội Hình: chọn, thay, loại, đổi chỗ, kéo thả, lọc, lực chiến, cộng hưởng, trận pháp, lưu
-- [x] Trận Chiến: ra lệnh, tự động, x1/x2, tạm dừng, bỏ qua, nhật ký, kết quả, chơi lại
-- [x] Lưu và khôi phục tiến trình
-- [x] Bố cục máy tính, máy tính bảng, điện thoại dọc và ngang
-
-Engine được làm trước giao diện, khác thứ tự trong tài liệu gốc, để màn chiến đấu chạy trên logic thật ngay từ đầu.
+- [x] Đại Sảnh thật, tài nguyên, lực chiến, mục tiêu tiếp theo
+- [x] 24 tu sĩ, 4 phe, cộng hưởng, duyên phận
+- [x] Đội hình 6 ô, trận pháp, chiến thuật, đề xuất đội, lưu
+- [x] Trận 6 đấu 6 tự động, đánh thường, Nộ, nội tại, trạng thái, thắng thua
+- [x] Chiến dịch 4 chương, thưởng ải, tu sĩ gia nhập lần đầu
+- [x] Tăng cấp bằng vàng và Tu Linh Đan
+- [x] Treo máy, nhận thưởng, nhận nhanh
+- [x] Lưu trình duyệt phiên bản 2
+- [x] Màn chưa làm ghi "Đang phát triển"
 
 ## Giới hạn đã biết
 
-- Mỗi nhân vật chỉ có một ảnh tĩnh. Muốn có hoạt hình từng khung hoặc Spine cần thêm tài nguyên.
-- Chưa có nhạc và âm thanh. Cài đặt chỉ lưu lựa chọn.
-- Kéo thả đội hình dùng API kéo thả của trình duyệt nên không dùng được trên màn cảm ứng. Trên điện thoại, bấm hai ô để đổi chỗ.
+- Mỗi nhân vật chỉ có một ảnh tĩnh.
+- Chưa có nhạc và âm thanh.
+- Kéo thả đội hình không dùng được trên màn cảm ứng. Trên điện thoại, bấm hai ô để đổi chỗ.
 - Tải lại trang giữa trận thì phải đánh lại trận đó.
-- Playwright chỉ chạy trên Edge. Chưa kiểm tra Safari, Firefox và điện thoại thật.
-- Độ khó được cân bằng bằng mô phỏng với đội mặc định, chưa có dữ liệu từ người chơi thật.
+- Treo máy bản này dùng đồng hồ máy.
+- Playwright kiểm tra trên Edge ở Windows. Chưa kiểm tra Safari, Firefox và điện thoại thật.
 
-## Các bản tiếp theo, đề xuất
+## Các mốc tiếp theo
 
-**0.2 Tu luyện:** nâng cấp và tăng sao bằng vàng, linh thạch; thêm ải; âm thanh; năng lượng có tác dụng thật.
+**Milestone 2 còn lại:** chiêu mộ, tăng sao, đột phá, trang bị, cảnh giới.
 
-**0.3 Sưu tầm:** trang bị, pháp bảo, chiêu mộ, nhiệm vụ ngày.
+**Milestone 3 còn lại:** boss riêng, thám hiểm, nhiệm vụ, sự kiện.
 
-**0.4 Online:** máy chủ, tài khoản, lưu đám mây, xác thực trận đấu. Làm xong mới tới PvP, tông môn và bảng xếp hạng.
+**Milestone 4:** pháp bảo, linh sủng, tiên hồn, tông môn, đấu trường bot, đạo lữ.
+
+**Milestone 5:** tài khoản, máy chủ, PvP thật, bảng xếp hạng. Không giả lập online bằng dữ liệu trình duyệt.

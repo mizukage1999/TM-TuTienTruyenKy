@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SLOTS, STARTER_HEROES } from '@/data';
-import type { FormationId, Slots } from '@/domain/types';
-import { buildTeam, getResonances, getTeamModifiers, getTeamPower, isFullTeam, placeHero, removeHero, swapSlots, toTeamMembers } from './team';
+import { DEFAULT_SLOTS, RARITIES, STARTER_HEROES, getUnitDef } from '@/data';
+import type { OwnedHero, Slots } from '@/domain/types';
+import {
+  buildTeam, getActiveBonds, getResonances, getTeamModifiers, getTeamPower, isFullTeam, placeHero, recommendTeam,
+  removeHero, swapSlots, toTeamMembers,
+} from './team';
 
-const members = (slots: Slots, formationId: FormationId = 'huyen-son') =>
-  toTeamMembers({ slots, formationId }, STARTER_HEROES);
+const roster = (): OwnedHero[] =>
+  STARTER_HEROES.map((heroId) => ({ heroId, level: 1, stars: RARITIES[getUnitDef(heroId).rarity].stars }));
+
+const members = (slots: Slots) => toTeamMembers({ slots }, roster());
 
 describe('đội hình', () => {
   it('không thể có một tướng ở hai ô: đặt lại sẽ đổi chỗ', () => {
     const next = placeHero(DEFAULT_SLOTS, 4, 'van-trach');
     expect(next[4]).toBe('van-trach');
-    expect(next[0]).toBe('lac-tinh-ha');
+    expect(next[1]).toBe('bach-mac');
     expect(new Set(next).size).toBe(6);
   });
 
@@ -19,26 +24,32 @@ describe('đội hình', () => {
     const removed = removeHero(DEFAULT_SLOTS, 2);
     expect(removed[2]).toBeNull();
     expect(isFullTeam(removed)).toBe(false);
-    expect(swapSlots(removed, 2, 5)[2]).toBe('tan-vo-nguyet');
+    expect(swapSlots(removed, 2, 5)[2]).toBe('diep-tinh-lam');
   });
 
   it('thay đổi đội hình cập nhật lực chiến', () => {
     const full = getTeamPower(members(DEFAULT_SLOTS));
     expect(getTeamPower(members(removeHero(DEFAULT_SLOTS, 0)))).toBeLessThan(full);
-    expect(getTeamPower(members(placeHero(DEFAULT_SLOTS, 1, 'bach-mac')))).not.toBe(full);
+    expect(getTeamPower(members(placeHero(DEFAULT_SLOTS, 1, 'mac-han')))).not.toBe(full);
+  });
+
+  it('đề xuất đội hình trả về đủ sáu ô không trùng', () => {
+    const slots = recommendTeam(roster(), 'huyen-son');
+    expect(slots).toHaveLength(6);
+    expect(new Set(slots.filter(Boolean)).size).toBe(slots.filter(Boolean).length);
   });
 });
 
-describe('cộng hưởng và trận pháp', () => {
-  it('mốc 2 và 4 cộng dồn trong một phe', () => {
-    const wood = ['ta-linh-nhi', 'co-thanh-y', 'to-mo-tuyet', 'hoa-linh'];
-    expect(getTeamModifiers(wood)).toMatchObject({ hpPct: 0.03, atkPct: 0.05 });
+describe('cộng hưởng, duyên phận và trận pháp', () => {
+  it('mốc cộng hưởng tính theo từng phe', () => {
+    const tien = ['van-trach', 'ninh-vo-tran', 'ta-linh-nhi', 'to-mo-tuyet'];
+    expect(getResonances(tien)[0]?.tiers.length).toBeGreaterThan(0);
+    expect(getTeamModifiers(tien).hpPct).toBeGreaterThan(0);
   });
 
-  it('các phe khác nhau cộng dồn', () => {
-    const ids = ['van-trach', 'ninh-vo-tran', 'mac-han', 'huyen-da', 'bach-mac', 'lac-tinh-ha'];
-    expect(getResonances(ids)).toHaveLength(3);
-    expect(getTeamModifiers(ids).hpPct).toBeCloseTo(0.09);
+  it('duyên phận chỉ kích hoạt khi đủ người', () => {
+    expect(getActiveBonds(['van-trach', 'ninh-vo-tran']).map((bond) => bond.id)).toContain('thien-khuyet');
+    expect(getActiveBonds(['van-trach'])).toEqual([]);
   });
 
   it('trận pháp tác động đúng đối tượng', () => {

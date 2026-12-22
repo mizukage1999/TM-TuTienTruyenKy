@@ -29,7 +29,7 @@ function BattleView({ stage }: { stage: StageDef }) {
     const { formation, roster } = useGameStore.getState();
     useBattleStore.getState().start(
       stage,
-      { members: toTeamMembers(formation, roster), formationId: formation.formationId },
+      { members: toTeamMembers(formation, roster), formationId: formation.formationId, tactic: formation.tactic },
       crypto.getRandomValues(new Int32Array(1))[0] ?? Date.now(),
     );
 
