@@ -1,0 +1,473 @@
+import type { HeroDef, OwnedHero, Stats } from '@/domain/types';
+
+const stats = (
+  hp: number,
+  atk: number,
+  def: number,
+  spd: number,
+  extra: Partial<Stats> = {},
+): Stats => ({ hp, atk, def, spd, crit: 0.12, critDmg: 1.5, acc: 1, eva: 0.04, res: 0.1, ...extra });
+
+export const HEROES: HeroDef[] = [
+  {
+    id: 'van-trach',
+    name: 'Vân Trạch',
+    title: 'Trấn Thiên Thủ Tướng',
+    description: 'Người giữ cổng trời Thiên Khuyết, một thuẫn chắn ngang vạn quân.',
+    faction: 'thien-khuyet',
+    role: 'guardian',
+    specialty: 'Hộ vệ',
+    rarity: 'SSR',
+    baseStats: stats(1980, 150, 200, 92, { res: 0.25, crit: 0.05 }),
+    basic: {
+      id: 'van-trach-basic', name: 'Trấn Nhạc Kích', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 100% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 1 }], vfx: 'gold', motion: 'melee',
+    },
+    skill: {
+      id: 'van-trach-skill', name: 'Kim Thân Hộ Thể', kind: 'skill', cooldown: 3, target: 'self',
+      description: 'Khiêu khích kẻ địch, nhận hộ thuẫn bằng 18% HP tối đa và tăng 25% DEF trong 2 lượt.',
+      effects: [
+        { type: 'shield', hpPct: 0.18, duration: 2 },
+        { type: 'status', status: 'taunt', chance: 1, duration: 2 },
+        { type: 'status', status: 'defUp', chance: 1, duration: 2, value: 0.25 },
+      ],
+      vfx: 'shield', motion: 'cast',
+    },
+    ultimate: {
+      id: 'van-trach-ult', name: 'Thiên Khuyết Trấn Thế', kind: 'ultimate', cooldown: 0, target: 'enemy-front-row',
+      description: 'Gây 150% ATK lên hàng trước của địch, cho toàn đội hộ thuẫn bằng 10% HP tối đa của bản thân trong 2 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 1.5 },
+        { type: 'shield', hpPct: 0.1, duration: 2, scope: 'allies' },
+      ],
+      vfx: 'gold', motion: 'cast',
+    },
+    passive: {
+      name: 'Vân Thuẫn',
+      description: 'Đầu trận, hàng trước nhận hộ thuẫn bằng 7% HP tối đa của Vân Trạch trong 2 lượt.',
+      rule: { type: 'openingShield', hpPct: 0.07, duration: 2, scope: 'front-row' },
+    },
+  },
+  {
+    id: 'ninh-vo-tran',
+    name: 'Ninh Vô Trần',
+    title: 'Nhất Kiếm Vô Trần',
+    description: 'Kiếm tu trẻ nhất từng bước lên Thiên Kiếm Đài, kiếm tâm trong như băng.',
+    faction: 'thien-khuyet',
+    role: 'striker',
+    specialty: 'Đột kích',
+    rarity: 'UR',
+    baseStats: stats(1290, 262, 112, 112, { crit: 0.28, critDmg: 1.65 }),
+    basic: {
+      id: 'ninh-vo-tran-basic', name: 'Thanh Phong Kiếm', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 105% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 1.05 }], vfx: 'sword', motion: 'melee',
+    },
+    skill: {
+      id: 'ninh-vo-tran-skill', name: 'Kiếm Khí Trảm', kind: 'skill', cooldown: 3, target: 'enemy-front',
+      description: 'Gây 175% ATK lên một kẻ địch hàng trước, 80% cơ hội giảm 25% DEF trong 2 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 1.75 },
+        { type: 'status', status: 'defDown', chance: 0.8, duration: 2, value: 0.25 },
+      ],
+      vfx: 'sword', motion: 'cast',
+    },
+    ultimate: {
+      id: 'ninh-vo-tran-ult', name: 'Vạn Kiếm Quy Tông', kind: 'ultimate', cooldown: 0, target: 'enemy-all',
+      description: 'Vạn kiếm giáng xuống, gây 145% ATK lên toàn bộ kẻ địch.',
+      effects: [{ type: 'damage', multiplier: 1.45 }], vfx: 'sword', motion: 'cast',
+    },
+    passive: {
+      name: 'Kiếm Tâm', description: 'Mỗi đòn chí mạng hồi thêm 8 Nộ.',
+      rule: { type: 'critRage', amount: 8 },
+    },
+  },
+  {
+    id: 'ky-thua-phong',
+    name: 'Kỷ Thừa Phong',
+    title: 'Xích Long Thương',
+    description: 'Càng gần cửa tử càng cười lớn, mũi thương chưa từng lùi nửa bước.',
+    faction: 'thien-khuyet',
+    role: 'striker',
+    specialty: 'Chiến binh',
+    rarity: 'SSR',
+    baseStats: stats(1560, 226, 140, 104, { crit: 0.16 }),
+    basic: {
+      id: 'ky-thua-phong-basic', name: 'Liệt Diễm Thương', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 105% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 1.05 }], vfx: 'fire', motion: 'melee',
+    },
+    skill: {
+      id: 'ky-thua-phong-skill', name: 'Hoành Tảo Thiên Quân', kind: 'skill', cooldown: 3, target: 'enemy-row',
+      description: 'Quét ngang một hàng tùy chọn, gây 95% ATK và 60% cơ hội gây Chảy máu trong 2 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 0.95 },
+        { type: 'status', status: 'bleed', chance: 0.6, duration: 2, value: 0.25 },
+      ],
+      vfx: 'blood', motion: 'melee',
+    },
+    ultimate: {
+      id: 'ky-thua-phong-ult', name: 'Long Thương Phá Trận', kind: 'ultimate', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 330% ATK lên một kẻ địch hàng trước, hồi HP bằng 40% sát thương gây ra.',
+      effects: [{ type: 'damage', multiplier: 3.3, lifesteal: 0.4 }], vfx: 'fire', motion: 'melee',
+    },
+    passive: {
+      name: 'Tử Chiến', description: 'Khi HP dưới 50%, sát thương gây ra tăng 25%.',
+      rule: { type: 'lowHpAttack', below: 0.5, pct: 0.25 },
+    },
+  },
+  {
+    id: 'mac-han',
+    name: 'Mặc Hàn',
+    title: 'Vô Ảnh Thích Khách',
+    description: 'Không ai thấy mặt hắn hai lần. Lần đầu là lúc nhận lệnh, lần sau là lúc đã chết.',
+    faction: 'u-minh',
+    role: 'striker',
+    specialty: 'Sát thủ',
+    rarity: 'SSR',
+    baseStats: stats(1140, 255, 96, 122, { crit: 0.26, critDmg: 1.7, eva: 0.12 }),
+    basic: {
+      id: 'mac-han-basic', name: 'Ảnh Nhận', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 105% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 1.05 }], vfx: 'shadow', motion: 'melee',
+    },
+    skill: {
+      id: 'mac-han-skill', name: 'Ảnh Tập', kind: 'skill', cooldown: 3, target: 'enemy-back',
+      description: 'Vượt tuyến ám sát một kẻ địch hàng sau, gây 165% ATK và 70% cơ hội gây Chảy máu trong 2 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 1.65 },
+        { type: 'status', status: 'bleed', chance: 0.7, duration: 2, value: 0.25 },
+      ],
+      vfx: 'shadow', motion: 'melee',
+    },
+    ultimate: {
+      id: 'mac-han-ult', name: 'Vô Ảnh Tuyệt Sát', kind: 'ultimate', cooldown: 0, target: 'enemy-any',
+      description: 'Gây 310% ATK lên một kẻ địch bất kỳ. Mục tiêu dưới 40% HP chịu thêm 50% sát thương.',
+      effects: [{ type: 'damage', multiplier: 3.1, execute: { below: 0.4, bonus: 0.5 } }],
+      vfx: 'shadow', motion: 'melee',
+    },
+    passive: {
+      name: 'Đoạt Mệnh', description: 'Hạ gục một kẻ địch hồi ngay 40 Nộ.',
+      rule: { type: 'killRage', amount: 40 },
+    },
+  },
+  {
+    id: 'huyen-da',
+    name: 'Huyền Dạ',
+    title: 'Minh Hỏa Chú Sư',
+    description: 'Thắp minh hỏa bằng oán niệm, để kẻ thù cháy từ trong hồn phách.',
+    faction: 'u-minh',
+    role: 'mage',
+    specialty: 'Sát thương theo thời gian',
+    rarity: 'SSR',
+    baseStats: stats(1230, 238, 104, 101),
+    basic: {
+      id: 'huyen-da-basic', name: 'Quỷ Hỏa', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 85% ATK lên một kẻ địch hàng trước, 50% cơ hội gây Trúng độc trong 2 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 0.85 },
+        { type: 'status', status: 'poison', chance: 0.5, duration: 2, value: 0.14 },
+      ],
+      vfx: 'fire', motion: 'cast',
+    },
+    skill: {
+      id: 'huyen-da-skill', name: 'Minh Hỏa Phù', kind: 'skill', cooldown: 3, target: 'enemy-row',
+      description: 'Đốt một hàng tùy chọn, gây 65% ATK và 90% cơ hội Thiêu đốt trong 3 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 0.65 },
+        { type: 'status', status: 'burn', chance: 0.9, duration: 3, value: 0.35 },
+      ],
+      vfx: 'fire', motion: 'cast',
+    },
+    ultimate: {
+      id: 'huyen-da-ult', name: 'U Minh Luyện Ngục', kind: 'ultimate', cooldown: 0, target: 'enemy-all',
+      description: 'Gây 80% ATK và 2 tầng Trúng độc trong 3 lượt lên toàn bộ kẻ địch, sau đó lập tức kích nổ 100% sát thương theo lượt đang có.',
+      effects: [
+        { type: 'damage', multiplier: 0.8 },
+        { type: 'status', status: 'poison', chance: 1, duration: 3, value: 0.14, stacks: 2 },
+        { type: 'detonate', pct: 1 },
+      ],
+      vfx: 'poison', motion: 'cast',
+    },
+    passive: {
+      name: 'Oán Niệm', description: 'Sát thương theo lượt do Huyền Dạ gây ra tăng 30%.',
+      rule: { type: 'dotAmp', pct: 0.3 },
+    },
+  },
+  {
+    id: 'tan-vo-nguyet',
+    name: 'Tần Vô Nguyệt',
+    title: 'Huyễn Nguyệt Ma Cơ',
+    description: 'Một cái phất quạt, người trong mộng chẳng còn phân biệt được địch ta.',
+    faction: 'u-minh',
+    role: 'controller',
+    specialty: 'Khống chế',
+    rarity: 'UR',
+    baseStats: stats(1300, 218, 115, 118, { res: 0.2 }),
+    basic: {
+      id: 'tan-vo-nguyet-basic', name: 'Nguyệt Nhận', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 95% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 0.95 }], vfx: 'shadow', motion: 'cast',
+    },
+    skill: {
+      id: 'tan-vo-nguyet-skill', name: 'Mê Hồn Phiến', kind: 'skill', cooldown: 3, target: 'enemy-any',
+      description: 'Gây 110% ATK lên một kẻ địch bất kỳ, rút 30 Nộ và 85% cơ hội gây Câm lặng trong 2 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 1.1 },
+        { type: 'rage', amount: -30 },
+        { type: 'status', status: 'silence', chance: 0.85, duration: 2 },
+      ],
+      vfx: 'shadow', motion: 'cast',
+    },
+    ultimate: {
+      id: 'tan-vo-nguyet-ult', name: 'Vô Nguyệt Huyễn Cảnh', kind: 'ultimate', cooldown: 0, target: 'enemy-all',
+      description: 'Gây 90% ATK lên toàn bộ kẻ địch, 50% cơ hội gây Choáng 1 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 0.9 },
+        { type: 'status', status: 'stun', chance: 0.5, duration: 1 },
+      ],
+      vfx: 'shadow', motion: 'cast',
+    },
+    passive: {
+      name: 'Mộng Yểm', description: 'Gây thêm 30% sát thương lên mục tiêu đang bị Choáng hoặc Câm lặng.',
+      rule: { type: 'debuffedBonus', pct: 0.3, statuses: ['stun', 'silence'] },
+    },
+  },
+  {
+    id: 'ta-linh-nhi',
+    name: 'Tạ Linh Nhi',
+    title: 'Bạch Liên Y Tiên',
+    description: 'Đi qua chiến trường nào, nơi ấy sen trắng nở trên đất cháy.',
+    faction: 'thanh-moc',
+    role: 'healer',
+    specialty: 'Trị liệu',
+    rarity: 'SSR',
+    baseStats: stats(1380, 205, 118, 106, { res: 0.2, crit: 0.05 }),
+    basic: {
+      id: 'ta-linh-nhi-basic', name: 'Liên Hoa Chỉ', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 85% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 0.85 }], vfx: 'wood', motion: 'cast',
+    },
+    skill: {
+      id: 'ta-linh-nhi-skill', name: 'Cam Lộ', kind: 'skill', cooldown: 2, target: 'ally-lowest',
+      description: 'Hồi HP bằng 175% ATK cho đồng minh có tỷ lệ HP thấp nhất và giải 1 hiệu ứng bất lợi.',
+      effects: [{ type: 'heal', multiplier: 1.75 }, { type: 'cleanse', count: 1 }],
+      vfx: 'wood', motion: 'cast',
+    },
+    ultimate: {
+      id: 'ta-linh-nhi-ult', name: 'Bách Hoa Hồi Xuân', kind: 'ultimate', cooldown: 0, target: 'ally-all',
+      description: 'Hồi HP bằng 150% ATK cho toàn đội và giải 2 hiệu ứng bất lợi mỗi người.',
+      effects: [{ type: 'heal', multiplier: 1.5 }, { type: 'cleanse', count: 2 }],
+      vfx: 'wood', motion: 'cast',
+    },
+    passive: {
+      name: 'Liên Tâm', description: 'Đầu lượt, hồi HP bằng 30% ATK cho đồng minh có tỷ lệ HP thấp nhất.',
+      rule: { type: 'turnHealLowest', multiplier: 0.3 },
+    },
+  },
+  {
+    id: 'co-thanh-y',
+    name: 'Cố Thanh Y',
+    title: 'Trúc Lâm Nhạc Sĩ',
+    description: 'Tiếng sáo trúc khơi dậy linh khí trong kinh mạch đồng đội.',
+    faction: 'thanh-moc',
+    role: 'support',
+    specialty: 'Trợ lực',
+    rarity: 'SSR',
+    baseStats: stats(1310, 196, 116, 124),
+    basic: {
+      id: 'co-thanh-y-basic', name: 'Trúc Diệp Âm', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 90% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 0.9 }], vfx: 'wood', motion: 'cast',
+    },
+    skill: {
+      id: 'co-thanh-y-skill', name: 'Thanh Phong Khúc', kind: 'skill', cooldown: 4, target: 'ally-all',
+      description: 'Toàn đội tăng 20% Tốc độ trong 2 lượt và hồi 10 Nộ.',
+      effects: [
+        { type: 'status', status: 'spdUp', chance: 1, duration: 2, value: 0.2 },
+        { type: 'rage', amount: 10 },
+      ],
+      vfx: 'wood', motion: 'cast',
+    },
+    ultimate: {
+      id: 'co-thanh-y-ult', name: 'Vạn Mộc Tranh Vinh', kind: 'ultimate', cooldown: 0, target: 'ally-all',
+      description: 'Toàn đội tăng 25% ATK trong 2 lượt và hồi HP bằng 60% ATK của Cố Thanh Y.',
+      effects: [
+        { type: 'status', status: 'atkUp', chance: 1, duration: 2, value: 0.25 },
+        { type: 'heal', multiplier: 0.6 },
+      ],
+      vfx: 'gold', motion: 'cast',
+    },
+    passive: {
+      name: 'Dẫn Khí', description: 'Đầu trận, toàn đội nhận 20 Nộ.',
+      rule: { type: 'openingRage', amount: 20, scope: 'team' },
+    },
+  },
+  {
+    id: 'to-mo-tuyet',
+    name: 'Tô Mộ Tuyết',
+    title: 'Băng Ngọc Thánh Nữ',
+    description: 'Tường băng của nàng chưa bao giờ vỡ trước khi người sau lưng được an toàn.',
+    faction: 'thanh-moc',
+    role: 'guardian',
+    specialty: 'Hộ thuẫn',
+    rarity: 'SSR',
+    baseStats: stats(1760, 168, 176, 98, { res: 0.25, crit: 0.05 }),
+    basic: {
+      id: 'to-mo-tuyet-basic', name: 'Hàn Tinh', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 95% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 0.95 }], vfx: 'ice', motion: 'cast',
+    },
+    skill: {
+      id: 'to-mo-tuyet-skill', name: 'Băng Ngọc Thuẫn', kind: 'skill', cooldown: 3, target: 'ally-lowest',
+      description: 'Đồng minh có tỷ lệ HP thấp nhất nhận hộ thuẫn bằng 20% HP tối đa của bản thân và tăng 20% DEF trong 2 lượt.',
+      effects: [
+        { type: 'shield', hpPct: 0.2, duration: 2 },
+        { type: 'status', status: 'defUp', chance: 1, duration: 2, value: 0.2 },
+      ],
+      vfx: 'ice', motion: 'cast',
+    },
+    ultimate: {
+      id: 'to-mo-tuyet-ult', name: 'Tuyết Vực Thiên Thuẫn', kind: 'ultimate', cooldown: 0, target: 'ally-all',
+      description: 'Toàn đội nhận hộ thuẫn bằng 15% HP tối đa của bản thân trong 2 lượt; toàn bộ kẻ địch bị giảm 20% Tốc độ (80% cơ hội) trong 2 lượt.',
+      effects: [
+        { type: 'shield', hpPct: 0.15, duration: 2 },
+        { type: 'status', status: 'spdDown', chance: 0.8, duration: 2, value: 0.2, scope: 'enemies' },
+      ],
+      vfx: 'ice', motion: 'cast',
+    },
+    passive: {
+      name: 'Hàn Khí Phản Phệ', description: 'Khi bị đánh trúng, 35% cơ hội giảm 15% ATK của kẻ tấn công trong 2 lượt.',
+      rule: { type: 'whenHitStatus', status: 'atkDown', chance: 0.35, duration: 2, value: 0.15 },
+    },
+  },
+  {
+    id: 'lac-tinh-ha',
+    name: 'Lạc Tinh Hà',
+    title: 'Cửu Thiên Tinh Quân',
+    description: 'Đọc được quỹ đạo của sao, cũng gọi được sao rơi.',
+    faction: 'tinh-hai',
+    role: 'mage',
+    specialty: 'Pháp thuật',
+    rarity: 'UR',
+    baseStats: stats(1200, 270, 98, 103, { crit: 0.18 }),
+    basic: {
+      id: 'lac-tinh-ha-basic', name: 'Tinh Mang', kind: 'basic', cooldown: 0, target: 'enemy-any',
+      description: 'Gây 90% ATK lên một kẻ địch bất kỳ, xuyên tuyến.',
+      effects: [{ type: 'damage', multiplier: 0.9 }], vfx: 'thunder', motion: 'cast',
+    },
+    skill: {
+      id: 'lac-tinh-ha-skill', name: 'Tinh Lôi Liên Kích', kind: 'skill', cooldown: 3, target: 'enemy-random', hits: 3,
+      description: 'Giáng 3 tia sét lên kẻ địch ngẫu nhiên, mỗi tia gây 80% ATK.',
+      effects: [{ type: 'damage', multiplier: 0.8 }], vfx: 'thunder', motion: 'cast',
+    },
+    ultimate: {
+      id: 'lac-tinh-ha-ult', name: 'Cửu Thiên Tinh Vẫn', kind: 'ultimate', cooldown: 0, target: 'enemy-all',
+      description: 'Sao băng trút xuống, gây 150% ATK lên toàn bộ kẻ địch, bỏ qua 25% DEF.',
+      effects: [{ type: 'damage', multiplier: 1.5, ignoreDef: 0.25 }], vfx: 'thunder', motion: 'cast',
+    },
+    passive: {
+      name: 'Tụ Tinh', description: 'Đầu mỗi lượt, tự hồi 8 Nộ.',
+      rule: { type: 'turnRage', amount: 8 },
+    },
+  },
+  {
+    id: 'bach-mac',
+    name: 'Bạch Mặc',
+    title: 'Thủy Mặc Trận Sư',
+    description: 'Vẽ đất làm lao, vẩy mực thành trận. Nụ cười nào cũng giấu một nét bút.',
+    faction: 'tinh-hai',
+    role: 'controller',
+    specialty: 'Khống chế',
+    rarity: 'SR',
+    baseStats: stats(1290, 208, 120, 109),
+    basic: {
+      id: 'bach-mac-basic', name: 'Phá Mặc', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 95% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 0.95 }], vfx: 'ink', motion: 'cast',
+    },
+    skill: {
+      id: 'bach-mac-skill', name: 'Mặc Vực', kind: 'skill', cooldown: 3, target: 'enemy-front-row',
+      description: 'Gây 75% ATK lên hàng trước, 75% cơ hội giảm 20% ATK và 75% cơ hội giảm 20% Tốc độ trong 2 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 0.75 },
+        { type: 'status', status: 'atkDown', chance: 0.75, duration: 2, value: 0.2 },
+        { type: 'status', status: 'spdDown', chance: 0.75, duration: 2, value: 0.2 },
+      ],
+      vfx: 'ink', motion: 'cast',
+    },
+    ultimate: {
+      id: 'bach-mac-ult', name: 'Họa Địa Vi Lao', kind: 'ultimate', cooldown: 0, target: 'enemy-row',
+      description: 'Vẽ lao giam một hàng tùy chọn, gây 130% ATK và 75% cơ hội gây Choáng 1 lượt.',
+      effects: [
+        { type: 'damage', multiplier: 1.3 },
+        { type: 'status', status: 'stun', chance: 0.75, duration: 1 },
+      ],
+      vfx: 'ink', motion: 'cast',
+    },
+    passive: {
+      name: 'Phong Bút', description: 'Đánh thường có 35% cơ hội gây Câm lặng 1 lượt.',
+      rule: { type: 'basicStatus', status: 'silence', chance: 0.35, duration: 1 },
+    },
+  },
+  {
+    id: 'diep-tinh-lam',
+    name: 'Diệp Tinh Lam',
+    title: 'Tinh Bàn Tiểu Tiên',
+    description: 'Tinh bàn chỉ đâu, vận may theo đó. Nàng bảo thắng thì chắc chắn sẽ thắng.',
+    faction: 'tinh-hai',
+    role: 'support',
+    specialty: 'Hỗ trợ',
+    rarity: 'SR',
+    baseStats: stats(1270, 190, 114, 116),
+    basic: {
+      id: 'diep-tinh-lam-basic', name: 'Tinh Quang Đạn', kind: 'basic', cooldown: 0, target: 'enemy-front',
+      description: 'Gây 90% ATK lên một kẻ địch hàng trước.',
+      effects: [{ type: 'damage', multiplier: 0.9 }], vfx: 'gold', motion: 'cast',
+    },
+    skill: {
+      id: 'diep-tinh-lam-skill', name: 'Tinh Bàn Chỉ Lộ', kind: 'skill', cooldown: 3, target: 'ally-strongest',
+      description: 'Đồng minh có ATK cao nhất tăng 30% ATK trong 2 lượt và hồi 30 Nộ.',
+      effects: [
+        { type: 'status', status: 'atkUp', chance: 1, duration: 2, value: 0.3 },
+        { type: 'rage', amount: 30 },
+      ],
+      vfx: 'gold', motion: 'cast',
+    },
+    ultimate: {
+      id: 'diep-tinh-lam-ult', name: 'Tinh Hà Hộ Mệnh', kind: 'ultimate', cooldown: 0, target: 'ally-all',
+      description: 'Hồi HP bằng 90% ATK và tăng 25% DEF trong 2 lượt cho toàn đội; xóa 1 hiệu ứng có lợi của mỗi kẻ địch.',
+      effects: [
+        { type: 'heal', multiplier: 0.9 },
+        { type: 'status', status: 'defUp', chance: 1, duration: 2, value: 0.25 },
+        { type: 'dispel', count: 1, scope: 'enemies' },
+      ],
+      vfx: 'gold', motion: 'cast',
+    },
+    passive: {
+      name: 'Cát Tinh', description: 'Khi có mặt trong đội, toàn đội tăng 6% tỷ lệ chí mạng.',
+      rule: { type: 'teamCrit', amount: 0.06 },
+    },
+  },
+];
+
+const starter = (heroId: string, level: number, stars: number): OwnedHero => ({ heroId, level, stars });
+
+/** Tướng có sẵn khi bắt đầu. Chưa có chiêu mộ nên bản đầu mở khóa cả 12. */
+export const STARTER_HEROES: OwnedHero[] = [
+  starter('van-trach', 22, 4),
+  starter('ninh-vo-tran', 24, 5),
+  starter('ky-thua-phong', 21, 4),
+  starter('mac-han', 22, 4),
+  starter('huyen-da', 20, 4),
+  starter('tan-vo-nguyet', 23, 5),
+  starter('ta-linh-nhi', 22, 4),
+  starter('co-thanh-y', 20, 4),
+  starter('to-mo-tuyet', 21, 4),
+  starter('lac-tinh-ha', 23, 5),
+  starter('bach-mac', 20, 3),
+  starter('diep-tinh-lam', 20, 3),
+];
+
+export const DEFAULT_SLOTS = ['van-trach', 'ninh-vo-tran', 'ky-thua-phong', 'ta-linh-nhi', 'lac-tinh-ha', 'tan-vo-nguyet'];
